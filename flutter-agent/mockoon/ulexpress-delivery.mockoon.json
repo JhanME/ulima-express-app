@@ -1,0 +1,1735 @@
+{
+  "uuid": "63e1a43a-4dfc-4538-9296-c350fd1429fb",
+  "lastMigration": 33,
+  "name": "UL Express - Reparto y Seguimiento Mock API",
+  "endpointPrefix": "",
+  "latency": 0,
+  "port": 3001,
+  "hostname": "",
+  "folders": [],
+  "routes": [
+    {
+      "uuid": "8ace1186-2fb9-4cf3-8e7e-3581523eb2e3",
+      "type": "http",
+      "documentation": "Comprobar que el mock esta disponible",
+      "method": "get",
+      "endpoint": "health",
+      "responses": [
+        {
+          "uuid": "e1d06552-d186-46a3-9a1d-210cb8ea0ba3",
+          "body": "{\n  \"status\": \"ok\",\n  \"service\": \"delivery-mock\",\n  \"timestamp\": \"{{faker 'date.recent' 365}}\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Servicio disponible",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "200bde58-023d-427f-89a3-1cf06b87cd07",
+      "type": "http",
+      "documentation": "Iniciar sesion de prueba",
+      "method": "post",
+      "endpoint": "api/auth/login",
+      "responses": [
+        {
+          "uuid": "3b02c248-8ded-436c-8b6f-55b21845d62d",
+          "body": "{\n  \"accessToken\": \"\",\n  \"tokenType\": \"{{oneOf 'Bearer'}}\",\n  \"expiresIn\": {{faker 'number.int' max=99999}},\n  \"user\": {\n    \"id\": \"\",\n    \"fullName\": \"\",\n    \"email\": \"{{faker 'internet.email'}}\",\n    \"roles\": [\n      \"{{oneOf 'STUDENT' 'COURIER' 'ADMIN'}}\"\n    ]\n  }\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Sesion iniciada",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "92d4f1b1-0fab-4f8f-8603-187064115b6e",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "da51fe77-3b74-4383-87fc-9f35a2bfc724",
+      "type": "http",
+      "documentation": "Consultar perfil operativo del repartidor autenticado",
+      "method": "get",
+      "endpoint": "api/couriers/me",
+      "responses": [
+        {
+          "uuid": "feed485b-c170-4aa8-b01a-03628a837b07",
+          "body": "{\n  \"id\": \"\",\n  \"userId\": \"\",\n  \"fullName\": \"\",\n  \"enabled\": {{faker 'datatype.boolean'}},\n  \"availability\": \"{{oneOf 'DISPONIBLE' 'NO_DISPONIBLE' 'OCUPADO'}}\",\n  \"locationConsent\": {{faker 'datatype.boolean'}},\n  \"activeDeliveryId\": \"\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Perfil operativo",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "8f303825-1dd5-41b2-b0bb-684f3b314f19",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "1282e8e8-9270-4e18-9ccf-dd04d14be07d",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 403,
+          "label": "El usuario no tiene permiso",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "503a3ff6-ea42-4850-9862-483b9fb44f25",
+      "type": "http",
+      "documentation": "Activar o desactivar disponibilidad",
+      "method": "patch",
+      "endpoint": "api/couriers/me/availability",
+      "responses": [
+        {
+          "uuid": "0b3f7ea1-ac91-41df-baaf-9da8a98c97d5",
+          "body": "{\n  \"courierId\": \"\",\n  \"availability\": \"{{oneOf 'DISPONIBLE' 'NO_DISPONIBLE' 'OCUPADO'}}\",\n  \"locationConsent\": {{faker 'datatype.boolean'}},\n  \"updatedAt\": \"{{faker 'date.recent' 365}}\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Disponibilidad actualizada",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "fe61ca3b-a1e2-4251-9d09-5c79dc706559",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 400,
+          "label": "Solicitud invalida",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "13997748-729b-4434-93d1-99aa14a254dd",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "eb6b7e6c-2245-485f-8ee3-3d9debfbe562",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 403,
+          "label": "El usuario no tiene permiso",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "8a4db355-9fc0-4df3-9438-fc5e9c6918fb",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 409,
+          "label": "El repartidor ya tiene una entrega activa",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "5f26fe08-8dc3-455d-a2a8-2584a90ed844",
+      "type": "http",
+      "documentation": "Actualizar ubicacion temporal",
+      "method": "put",
+      "endpoint": "api/couriers/me/location",
+      "responses": [
+        {
+          "uuid": "8f1eb0d1-b141-4c47-a569-284941759ddc",
+          "body": "",
+          "latency": 0,
+          "statusCode": 204,
+          "label": "Ubicacion aceptada",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "1ea2faeb-c272-4fae-9c5d-936ed5566c1a",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 400,
+          "label": "Solicitud invalida",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "8ba43194-57f6-4fe5-b614-90f5ccdd27b9",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "e3f18d7b-8ec8-4936-bde8-33296a068a5f",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 403,
+          "label": "El usuario no tiene permiso",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "8b31745a-2dc5-4f60-b154-023dc52fdc31",
+      "type": "http",
+      "documentation": "Listar oportunidades vigentes del repartidor",
+      "method": "get",
+      "endpoint": "api/delivery-offers",
+      "responses": [
+        {
+          "uuid": "eb82a11c-dc98-4baa-88ed-b82a28163cac",
+          "body": "{\n  \"items\": [\n    {\n      \"id\": \"\",\n      \"orderId\": \"\",\n      \"pickup\": {\n        \"label\": \"\",\n        \"building\": \"\",\n        \"latitude\": {{faker 'number.float'}},\n        \"longitude\": {{faker 'number.float'}}\n      },\n      \"dropoff\": {\n        \"label\": \"\",\n        \"building\": \"\",\n        \"latitude\": {{faker 'number.float'}},\n        \"longitude\": {{faker 'number.float'}}\n      },\n      \"distanceMeters\": {{faker 'number.int' max=99999}},\n      \"estimatedMinutes\": {{faker 'number.int' max=99999}},\n      \"compensation\": {\n        \"amount\": {{faker 'number.float'}},\n        \"currency\": \"{{oneOf 'PEN'}}\"\n      },\n      \"status\": \"{{oneOf 'PENDING' 'ACCEPTED' 'REJECTED' 'EXPIRED' 'INVALIDATED'}}\",\n      \"expiresAt\": \"{{faker 'date.recent' 365}}\"\n    }\n  ],\n  \"total\": {{faker 'number.int' max=99999}}\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Lista de oportunidades",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "d20da76a-24e0-45ff-9827-66e287b68038",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "0e4cec1a-bcce-40d3-a98c-a988fe46225f",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 403,
+          "label": "El usuario no tiene permiso",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "7b34c06a-a966-4ee0-8976-7a86196bb02a",
+      "type": "http",
+      "documentation": "Aceptar una oportunidad de entrega",
+      "method": "post",
+      "endpoint": "api/delivery-offers/:offerId/accept",
+      "responses": [
+        {
+          "uuid": "0740c9d3-b7bb-4db9-b56a-a8c9d113c116",
+          "body": "{\n  \"id\": \"\",\n  \"orderId\": \"\",\n  \"courierId\": \"\",\n  \"status\": \"{{oneOf 'BUSCANDO_REPARTIDOR' 'ASIGNADO' 'RECOGIDO' 'EN_CAMINO' 'ENTREGADO' 'SIN_REPARTIDOR' 'EN_INCIDENCIA' 'CANCELADO'}}\",\n  \"pickup\": {\n    \"label\": \"\",\n    \"building\": \"\",\n    \"latitude\": {{faker 'number.float'}},\n    \"longitude\": {{faker 'number.float'}}\n  },\n  \"dropoff\": {\n    \"label\": \"\",\n    \"building\": \"\",\n    \"latitude\": {{faker 'number.float'}},\n    \"longitude\": {{faker 'number.float'}}\n  },\n  \"assignedAt\": \"{{faker 'date.recent' 365}}\",\n  \"updatedAt\": \"{{faker 'date.recent' 365}}\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Oferta aceptada y entrega asignada",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "3151fc44-e703-447b-9c52-c095d21e56cc",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "9f13ce33-7337-4cd1-b793-e33840815152",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Recurso no encontrado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "fdb57d66-4be7-49e6-82a0-5c619f781cae",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 409,
+          "label": "Oferta expirada o asignada a otro repartidor",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "61d19dcf-2039-4e4d-8f8d-b5eb357aa941",
+      "type": "http",
+      "documentation": "Rechazar una oportunidad vigente",
+      "method": "post",
+      "endpoint": "api/delivery-offers/:offerId/reject",
+      "responses": [
+        {
+          "uuid": "2f3f02fa-6c73-431f-a09d-35074c4e000c",
+          "body": "",
+          "latency": 0,
+          "statusCode": 204,
+          "label": "Oferta rechazada",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "16606db3-d3e7-4c13-af51-c001a1c140fd",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "8109759b-bcff-48c5-9491-5824ea95f8cd",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Recurso no encontrado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "4a08ef09-8859-4b49-8180-6c51ab7fe444",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 409,
+          "label": "Conflicto de estado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "c12b0fa0-d28b-485a-8e40-17ca2fdeb633",
+      "type": "http",
+      "documentation": "Consultar una entrega",
+      "method": "get",
+      "endpoint": "api/deliveries/:deliveryId",
+      "responses": [
+        {
+          "uuid": "ecdf439f-47ce-4700-9ec8-649f68ca1e27",
+          "body": "{\n  \"id\": \"\",\n  \"orderId\": \"\",\n  \"courierId\": \"\",\n  \"status\": \"{{oneOf 'BUSCANDO_REPARTIDOR' 'ASIGNADO' 'RECOGIDO' 'EN_CAMINO' 'ENTREGADO' 'SIN_REPARTIDOR' 'EN_INCIDENCIA' 'CANCELADO'}}\",\n  \"pickup\": {\n    \"label\": \"\",\n    \"building\": \"\",\n    \"latitude\": {{faker 'number.float'}},\n    \"longitude\": {{faker 'number.float'}}\n  },\n  \"dropoff\": {\n    \"label\": \"\",\n    \"building\": \"\",\n    \"latitude\": {{faker 'number.float'}},\n    \"longitude\": {{faker 'number.float'}}\n  },\n  \"assignedAt\": \"{{faker 'date.recent' 365}}\",\n  \"updatedAt\": \"{{faker 'date.recent' 365}}\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Detalle de entrega",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "f735cdd6-6913-41ee-bb45-6952c9c9837a",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "8495787f-35ad-462f-9eb2-20b76bbc558e",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 403,
+          "label": "El usuario no tiene permiso",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "fd579536-8830-4757-ae8b-24b321044068",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Recurso no encontrado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "f59d4056-e16f-4e23-9f53-e5629ede08e4",
+      "type": "http",
+      "documentation": "Registrar recojo del pedido",
+      "method": "patch",
+      "endpoint": "api/deliveries/:deliveryId/pickup",
+      "responses": [
+        {
+          "uuid": "9684a7d1-1fee-4e89-8692-8462392805be",
+          "body": "{\n  \"id\": \"\",\n  \"orderId\": \"\",\n  \"courierId\": \"\",\n  \"status\": \"{{oneOf 'BUSCANDO_REPARTIDOR' 'ASIGNADO' 'RECOGIDO' 'EN_CAMINO' 'ENTREGADO' 'SIN_REPARTIDOR' 'EN_INCIDENCIA' 'CANCELADO'}}\",\n  \"pickup\": {\n    \"label\": \"\",\n    \"building\": \"\",\n    \"latitude\": {{faker 'number.float'}},\n    \"longitude\": {{faker 'number.float'}}\n  },\n  \"dropoff\": {\n    \"label\": \"\",\n    \"building\": \"\",\n    \"latitude\": {{faker 'number.float'}},\n    \"longitude\": {{faker 'number.float'}}\n  },\n  \"assignedAt\": \"{{faker 'date.recent' 365}}\",\n  \"updatedAt\": \"{{faker 'date.recent' 365}}\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Entrega actualizada a RECOGIDO",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "b64e7b75-f3d8-4762-a241-0a2c76fbef6f",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "abdcc8d2-d4c8-44f1-b72e-74ffc5f2c99a",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 403,
+          "label": "El usuario no tiene permiso",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "0799b404-39a6-4fac-b1c0-f5986688e8f8",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Recurso no encontrado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "b5f1d480-3d74-4827-9402-db79df57be41",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 409,
+          "label": "Transicion de entrega no permitida",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "97f7efb8-4f31-41f8-9e84-7f2552b1c491",
+      "type": "http",
+      "documentation": "Registrar inicio del traslado",
+      "method": "patch",
+      "endpoint": "api/deliveries/:deliveryId/start",
+      "responses": [
+        {
+          "uuid": "ab5a6ded-6da9-4bb1-aeb0-73a5591ae1a6",
+          "body": "{\n  \"id\": \"\",\n  \"orderId\": \"\",\n  \"courierId\": \"\",\n  \"status\": \"{{oneOf 'BUSCANDO_REPARTIDOR' 'ASIGNADO' 'RECOGIDO' 'EN_CAMINO' 'ENTREGADO' 'SIN_REPARTIDOR' 'EN_INCIDENCIA' 'CANCELADO'}}\",\n  \"pickup\": {\n    \"label\": \"\",\n    \"building\": \"\",\n    \"latitude\": {{faker 'number.float'}},\n    \"longitude\": {{faker 'number.float'}}\n  },\n  \"dropoff\": {\n    \"label\": \"\",\n    \"building\": \"\",\n    \"latitude\": {{faker 'number.float'}},\n    \"longitude\": {{faker 'number.float'}}\n  },\n  \"assignedAt\": \"{{faker 'date.recent' 365}}\",\n  \"updatedAt\": \"{{faker 'date.recent' 365}}\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Entrega actualizada a EN_CAMINO",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "c660fa41-177a-47f4-9748-5722efcfae20",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "e127f3aa-05a1-4a8a-bc18-b5a36e38819e",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 403,
+          "label": "El usuario no tiene permiso",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "de7e11ed-f64c-4e4d-a88d-25cd866b42bc",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Recurso no encontrado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "5a1af54c-2814-4e46-86d3-39f5dd493638",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 409,
+          "label": "Transicion de entrega no permitida",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "fca8fb5c-54bd-440c-8081-5cc484131ca4",
+      "type": "http",
+      "documentation": "Consultar estado, eventos y ubicacion aproximada",
+      "method": "get",
+      "endpoint": "api/deliveries/:deliveryId/tracking",
+      "responses": [
+        {
+          "uuid": "9f020f0b-8630-4b09-a8cc-1f0a5cb64817",
+          "body": "{\n  \"deliveryId\": \"\",\n  \"status\": \"{{oneOf 'BUSCANDO_REPARTIDOR' 'ASIGNADO' 'RECOGIDO' 'EN_CAMINO' 'ENTREGADO' 'SIN_REPARTIDOR' 'EN_INCIDENCIA' 'CANCELADO'}}\",\n  \"estimatedArrivalAt\": \"{{faker 'date.recent' 365}}\",\n  \"courierLocation\": {\n    \"latitude\": {{faker 'number.float'}},\n    \"longitude\": {{faker 'number.float'}},\n    \"accuracyMeters\": {{faker 'number.float'}},\n    \"capturedAt\": \"{{faker 'date.recent' 365}}\"\n  },\n  \"events\": [\n    {\n      \"status\": \"{{oneOf 'BUSCANDO_REPARTIDOR' 'ASIGNADO' 'RECOGIDO' 'EN_CAMINO' 'ENTREGADO' 'SIN_REPARTIDOR' 'EN_INCIDENCIA' 'CANCELADO'}}\",\n      \"occurredAt\": \"{{faker 'date.recent' 365}}\",\n      \"label\": \"\"\n    }\n  ]\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Seguimiento de la entrega",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "ac8441b0-e3e1-4ff8-b26a-597fd2ef6607",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "952996ec-71ef-4c49-9831-1556e8c6b036",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 403,
+          "label": "El usuario no tiene permiso",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "7bfe43a8-7312-458a-a6c4-d626018455e2",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 404,
+          "label": "Recurso no encontrado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "b2161430-5950-4b49-a207-dc57f7970395",
+      "type": "http",
+      "documentation": "Confirmar entrega mediante OTP",
+      "method": "post",
+      "endpoint": "api/deliveries/:deliveryId/confirmation",
+      "responses": [
+        {
+          "uuid": "5252bf47-7997-4ecb-b050-07d94eeae8c9",
+          "body": "{\n  \"id\": \"\",\n  \"orderId\": \"\",\n  \"courierId\": \"\",\n  \"status\": \"{{oneOf 'BUSCANDO_REPARTIDOR' 'ASIGNADO' 'RECOGIDO' 'EN_CAMINO' 'ENTREGADO' 'SIN_REPARTIDOR' 'EN_INCIDENCIA' 'CANCELADO'}}\",\n  \"pickup\": {\n    \"label\": \"\",\n    \"building\": \"\",\n    \"latitude\": {{faker 'number.float'}},\n    \"longitude\": {{faker 'number.float'}}\n  },\n  \"dropoff\": {\n    \"label\": \"\",\n    \"building\": \"\",\n    \"latitude\": {{faker 'number.float'}},\n    \"longitude\": {{faker 'number.float'}}\n  },\n  \"assignedAt\": \"{{faker 'date.recent' 365}}\",\n  \"updatedAt\": \"{{faker 'date.recent' 365}}\"\n}",
+          "latency": 0,
+          "statusCode": 200,
+          "label": "Entrega confirmada",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "790ca514-b680-411f-9033-17c2c48cc79c",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 400,
+          "label": "Codigo invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "2ab883a9-620d-45bc-b1aa-06a5afc22efd",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "6ffc424f-76d9-4990-ac26-a32446054488",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 403,
+          "label": "El usuario no tiene permiso",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "4b782ef1-9780-4f78-9f9f-12ace8f4fff5",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 409,
+          "label": "Transicion de entrega no permitida",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "0396b57b-e1f3-4e4c-b9db-93c31aa63068",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 429,
+          "label": "Demasiados intentos",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "e8fe3308-a96b-44cc-ac9d-4cdcb3af085d",
+      "type": "http",
+      "documentation": "Abandonar una entrega antes del recojo",
+      "method": "post",
+      "endpoint": "api/deliveries/:deliveryId/abandonment",
+      "responses": [
+        {
+          "uuid": "96a14a2a-93df-4633-8c28-73a21550379e",
+          "body": "{\n  \"accepted\": {{faker 'datatype.boolean'}},\n  \"message\": \"\"\n}",
+          "latency": 0,
+          "statusCode": 202,
+          "label": "Abandono registrado y reasignacion iniciada",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "0a1a5cba-8cf1-4390-85a6-a9c168d43e91",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 400,
+          "label": "Solicitud invalida",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "811bd399-b44d-487d-854b-ca8c884fa8d9",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "2e91effd-bef9-44da-bd85-d68129ad2262",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 403,
+          "label": "El usuario no tiene permiso",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "22d1e945-f7fd-4a46-a335-ae41f8828aaa",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 409,
+          "label": "Transicion de entrega no permitida",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    },
+    {
+      "uuid": "0b1074ef-f708-4c9f-84c9-d4f526f2fef0",
+      "type": "http",
+      "documentation": "Suspender una entrega por incidencia",
+      "method": "post",
+      "endpoint": "api/deliveries/:deliveryId/incident",
+      "responses": [
+        {
+          "uuid": "b59e4d2f-3f03-4e5c-ad78-9b64d1d21a5d",
+          "body": "{\n  \"incidentId\": \"\",\n  \"deliveryId\": \"\",\n  \"deliveryStatus\": \"{{oneOf 'BUSCANDO_REPARTIDOR' 'ASIGNADO' 'RECOGIDO' 'EN_CAMINO' 'ENTREGADO' 'SIN_REPARTIDOR' 'EN_INCIDENCIA' 'CANCELADO'}}\",\n  \"createdAt\": \"{{faker 'date.recent' 365}}\"\n}",
+          "latency": 0,
+          "statusCode": 201,
+          "label": "Incidencia creada y entrega suspendida",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": true,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "4bfff98a-82db-49e5-94f9-347d03cc5c9c",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 400,
+          "label": "Solicitud invalida",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "3e4b5b03-19f8-4b95-8ade-58977a644188",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 401,
+          "label": "Token ausente, invalido o expirado",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "fbf60e4f-02f9-4f98-a270-f6f98575feb8",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 403,
+          "label": "El usuario no tiene permiso",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        },
+        {
+          "uuid": "9e076fd0-7cea-4d36-93fd-1b8eec2f67aa",
+          "body": "{\n  \"code\": \"\",\n  \"message\": \"\",\n  \"traceId\": \"\",\n  \"details\": {}\n}",
+          "latency": 0,
+          "statusCode": 409,
+          "label": "Transicion de entrega no permitida",
+          "headers": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "bodyType": "INLINE",
+          "filePath": "",
+          "databucketID": "",
+          "sendFileAsBody": false,
+          "rules": [],
+          "rulesOperator": "OR",
+          "disableTemplating": false,
+          "fallbackTo404": false,
+          "default": false,
+          "crudKey": "id",
+          "callbacks": []
+        }
+      ],
+      "responseMode": null,
+      "streamingMode": null,
+      "streamingInterval": 0
+    }
+  ],
+  "rootChildren": [
+    {
+      "type": "route",
+      "uuid": "8ace1186-2fb9-4cf3-8e7e-3581523eb2e3"
+    },
+    {
+      "type": "route",
+      "uuid": "200bde58-023d-427f-89a3-1cf06b87cd07"
+    },
+    {
+      "type": "route",
+      "uuid": "da51fe77-3b74-4383-87fc-9f35a2bfc724"
+    },
+    {
+      "type": "route",
+      "uuid": "503a3ff6-ea42-4850-9862-483b9fb44f25"
+    },
+    {
+      "type": "route",
+      "uuid": "5f26fe08-8dc3-455d-a2a8-2584a90ed844"
+    },
+    {
+      "type": "route",
+      "uuid": "8b31745a-2dc5-4f60-b154-023dc52fdc31"
+    },
+    {
+      "type": "route",
+      "uuid": "7b34c06a-a966-4ee0-8976-7a86196bb02a"
+    },
+    {
+      "type": "route",
+      "uuid": "61d19dcf-2039-4e4d-8f8d-b5eb357aa941"
+    },
+    {
+      "type": "route",
+      "uuid": "c12b0fa0-d28b-485a-8e40-17ca2fdeb633"
+    },
+    {
+      "type": "route",
+      "uuid": "f59d4056-e16f-4e23-9f53-e5629ede08e4"
+    },
+    {
+      "type": "route",
+      "uuid": "97f7efb8-4f31-41f8-9e84-7f2552b1c491"
+    },
+    {
+      "type": "route",
+      "uuid": "fca8fb5c-54bd-440c-8081-5cc484131ca4"
+    },
+    {
+      "type": "route",
+      "uuid": "b2161430-5950-4b49-a207-dc57f7970395"
+    },
+    {
+      "type": "route",
+      "uuid": "e8fe3308-a96b-44cc-ac9d-4cdcb3af085d"
+    },
+    {
+      "type": "route",
+      "uuid": "0b1074ef-f708-4c9f-84c9-d4f526f2fef0"
+    }
+  ],
+  "proxyMode": false,
+  "proxyHost": "",
+  "proxyRemovePrefix": false,
+  "tlsOptions": {
+    "enabled": false,
+    "type": "CERT",
+    "pfxPath": "",
+    "certPath": "",
+    "keyPath": "",
+    "caPath": "",
+    "passphrase": ""
+  },
+  "cors": true,
+  "headers": [
+    {
+      "key": "Access-Control-Allow-Origin",
+      "value": "*"
+    },
+    {
+      "key": "Access-Control-Allow-Methods",
+      "value": "GET,POST,PUT,PATCH,DELETE,HEAD,OPTIONS"
+    },
+    {
+      "key": "Access-Control-Allow-Headers",
+      "value": "Content-Type, Origin, Accept, Authorization, Content-Length, X-Requested-With"
+    }
+  ],
+  "proxyReqHeaders": [
+    {
+      "key": "",
+      "value": ""
+    }
+  ],
+  "proxyResHeaders": [
+    {
+      "key": "",
+      "value": ""
+    }
+  ],
+  "data": [],
+  "callbacks": []
+}

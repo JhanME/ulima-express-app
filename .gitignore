@@ -43,6 +43,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/.kotlin/
+
+# Local design reference. Runtime assets must live under /assets instead.
+/mockup_ulimaexpress/
 
 # Widget Preview related
 .widget_preview/

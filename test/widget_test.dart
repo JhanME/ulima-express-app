@@ -1,30 +1,66 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:ulimaespress/main.dart';
+import 'package:provider/provider.dart';
+import 'package:ulimaespress/features/auth/domain/models/auth_session.dart';
+import 'package:ulimaespress/features/auth/domain/repositories/auth_repository.dart';
+import 'package:ulimaespress/features/auth/presentation/login_page.dart';
+import 'package:ulimaespress/features/auth/presentation/login_view_model.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('login muestra los controles principales del mockup', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_testApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Inicia sesión'), findsOneWidget);
+    expect(find.byKey(const Key('emailField')), findsOneWidget);
+    expect(find.byKey(const Key('passwordField')), findsOneWidget);
+    expect(find.text('Iniciar sesión'), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('login valida el correo institucional', (tester) async {
+    await tester.pumpWidget(_testApp());
+    await tester.enterText(
+      find.byKey(const Key('emailField')),
+      'otro@gmail.com',
+    );
+    await tester.enterText(find.byKey(const Key('passwordField')), 'Demo1234!');
+    await tester.tap(find.byKey(const Key('loginButton')));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.byKey(const Key('loginError')), findsOneWidget);
+    expect(find.textContaining('correo institucional'), findsOneWidget);
   });
+}
+
+Widget _testApp() => MaterialApp(
+  home: ChangeNotifierProvider(
+    create: (_) => LoginViewModel(_FakeAuthRepository()),
+    child: const LoginPage(),
+  ),
+);
+
+class _FakeAuthRepository implements AuthRepository {
+  @override
+  Future<AuthSession> login({
+    required String email,
+    required String password,
+    bool rememberSession = true,
+  }) async {
+    return AuthSession(
+      accessToken: 'token',
+      user: AuthUser(
+        id: '1',
+        fullName: 'Alex Mocaico',
+        email: email,
+        roles: const ['COURIER'],
+      ),
+    );
+  }
+
+  @override
+  Future<void> clearSession() async {}
+
+  @override
+  Future<AuthSession?> restoreSession() async => null;
 }

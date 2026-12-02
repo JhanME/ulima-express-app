@@ -1,0 +1,811 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "UL Express - Reparto y Seguimiento Mock API",
+    "description": "Contrato provisional para desarrollar el frontend Flutter MVVM contra Mockoon. Basado en RF4.1-RF4.11. La asignacion atomica y las transiciones definitivas siempre se validan en el backend.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://localhost:3001",
+      "description": "Mockoon local con TLS"
+    },
+    {
+      "url": "http://10.0.2.2:3001",
+      "description": "Android Emulator hacia Mockoon en el host (HTTP solo para desarrollo local)"
+    }
+  ],
+  "tags": [
+    { "name": "System" },
+    { "name": "Auth" },
+    { "name": "Courier" },
+    { "name": "Offers" },
+    { "name": "Deliveries" }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["System"],
+        "operationId": "getHealth",
+        "summary": "Comprobar que el mock esta disponible",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Servicio disponible",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthResponse" },
+                "example": {
+                  "status": "ok",
+                  "service": "delivery-mock",
+                  "timestamp": "2026-11-30T15:00:00-05:00"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "operationId": "login",
+        "summary": "Iniciar sesion de prueba",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequest" },
+              "example": {
+                "email": "repartidor@aloe.ulima.edu.pe",
+                "password": "Demo1234!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sesion iniciada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LoginResponse" },
+                "example": {
+                  "accessToken": "mock-jwt-courier-token",
+                  "tokenType": "Bearer",
+                  "expiresIn": 3600,
+                  "user": {
+                    "id": "usr-courier-001",
+                    "fullName": "Alex Mocaico",
+                    "email": "repartidor@aloe.ulima.edu.pe",
+                    "roles": ["STUDENT", "COURIER"]
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/api/couriers/me": {
+      "get": {
+        "tags": ["Courier"],
+        "operationId": "getCourierProfile",
+        "summary": "Consultar perfil operativo del repartidor autenticado",
+        "responses": {
+          "200": {
+            "description": "Perfil operativo",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CourierProfile" },
+                "example": {
+                  "id": "courier-001",
+                  "userId": "usr-courier-001",
+                  "fullName": "Alex Mocaico",
+                  "enabled": true,
+                  "availability": "NO_DISPONIBLE",
+                  "locationConsent": false,
+                  "activeDeliveryId": null
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/couriers/me/availability": {
+      "patch": {
+        "tags": ["Courier"],
+        "operationId": "updateCourierAvailability",
+        "summary": "Activar o desactivar disponibilidad",
+        "description": "RF4.1. Un repartidor con entrega activa no puede quedar disponible para otra entrega.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AvailabilityRequest" },
+              "examples": {
+                "available": { "value": { "availability": "DISPONIBLE", "locationConsent": true } },
+                "unavailable": { "value": { "availability": "NO_DISPONIBLE", "locationConsent": false } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Disponibilidad actualizada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AvailabilityResponse" },
+                "example": {
+                  "courierId": "courier-001",
+                  "availability": "DISPONIBLE",
+                  "locationConsent": true,
+                  "updatedAt": "2026-11-30T15:01:00-05:00"
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": {
+            "description": "El repartidor ya tiene una entrega activa",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" },
+                "example": {
+                  "code": "COURIER_HAS_ACTIVE_DELIVERY",
+                  "message": "No puedes activar otra disponibilidad mientras exista una entrega activa.",
+                  "traceId": "mock-trace-409"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/couriers/me/location": {
+      "put": {
+        "tags": ["Courier"],
+        "operationId": "updateCourierLocation",
+        "summary": "Actualizar ubicacion temporal",
+        "description": "RF4.2. Solo durante disponibilidad o entrega activa y con consentimiento.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LocationUpdateRequest" },
+              "example": {
+                "latitude": -12.08484,
+                "longitude": -76.97163,
+                "accuracyMeters": 12.5,
+                "capturedAt": "2026-11-30T15:02:00-05:00"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Ubicacion aceptada" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/delivery-offers": {
+      "get": {
+        "tags": ["Offers"],
+        "operationId": "listDeliveryOffers",
+        "summary": "Listar oportunidades vigentes del repartidor",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": { "$ref": "#/components/schemas/OfferStatus" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de oportunidades",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/OffersResponse" },
+                "example": {
+                  "items": [
+                    {
+                      "id": "offer-001",
+                      "orderId": "order-2026-001",
+                      "pickup": { "label": "Cafeteria Central", "building": "Edificio F", "latitude": -12.08473, "longitude": -76.97141 },
+                      "dropoff": { "label": "Aula V-305", "building": "Pabellon V", "latitude": -12.08591, "longitude": -76.97031 },
+                      "distanceMeters": 620,
+                      "estimatedMinutes": 9,
+                      "compensation": { "amount": 3.5, "currency": "PEN" },
+                      "status": "PENDING",
+                      "expiresAt": "2026-11-30T15:07:00-05:00"
+                    }
+                  ],
+                  "total": 1
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/api/delivery-offers/{offerId}/accept": {
+      "post": {
+        "tags": ["Offers"],
+        "operationId": "acceptDeliveryOffer",
+        "summary": "Aceptar una oportunidad de entrega",
+        "description": "RF4.5. Solo el backend confirma la asignacion exclusiva.",
+        "parameters": [
+          { "$ref": "#/components/parameters/OfferId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Oferta aceptada y entrega asignada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Delivery" },
+                "example": {
+                  "id": "delivery-001",
+                  "orderId": "order-2026-001",
+                  "courierId": "courier-001",
+                  "status": "ASIGNADO",
+                  "pickup": { "label": "Cafeteria Central", "building": "Edificio F", "latitude": -12.08473, "longitude": -76.97141 },
+                  "dropoff": { "label": "Aula V-305", "building": "Pabellon V", "latitude": -12.08591, "longitude": -76.97031 },
+                  "assignedAt": "2026-11-30T15:03:00-05:00",
+                  "updatedAt": "2026-11-30T15:03:00-05:00"
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": {
+            "description": "Oferta expirada o asignada a otro repartidor",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" },
+                "example": {
+                  "code": "OFFER_ALREADY_ASSIGNED",
+                  "message": "Otro repartidor acepto esta oportunidad primero.",
+                  "traceId": "mock-trace-conflict"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/delivery-offers/{offerId}/reject": {
+      "post": {
+        "tags": ["Offers"],
+        "operationId": "rejectDeliveryOffer",
+        "summary": "Rechazar una oportunidad vigente",
+        "parameters": [
+          { "$ref": "#/components/parameters/OfferId" }
+        ],
+        "responses": {
+          "204": { "description": "Oferta rechazada" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/api/deliveries/{deliveryId}": {
+      "get": {
+        "tags": ["Deliveries"],
+        "operationId": "getDelivery",
+        "summary": "Consultar una entrega",
+        "parameters": [
+          { "$ref": "#/components/parameters/DeliveryId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalle de entrega",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Delivery" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/deliveries/{deliveryId}/pickup": {
+      "patch": {
+        "tags": ["Deliveries"],
+        "operationId": "markDeliveryPickedUp",
+        "summary": "Registrar recojo del pedido",
+        "parameters": [
+          { "$ref": "#/components/parameters/DeliveryId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Entrega actualizada a RECOGIDO",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Delivery" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/InvalidTransition" }
+        }
+      }
+    },
+    "/api/deliveries/{deliveryId}/start": {
+      "patch": {
+        "tags": ["Deliveries"],
+        "operationId": "startDeliveryTrip",
+        "summary": "Registrar inicio del traslado",
+        "parameters": [
+          { "$ref": "#/components/parameters/DeliveryId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Entrega actualizada a EN_CAMINO",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Delivery" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/InvalidTransition" }
+        }
+      }
+    },
+    "/api/deliveries/{deliveryId}/tracking": {
+      "get": {
+        "tags": ["Deliveries"],
+        "operationId": "getDeliveryTracking",
+        "summary": "Consultar estado, eventos y ubicacion aproximada",
+        "parameters": [
+          { "$ref": "#/components/parameters/DeliveryId" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Seguimiento de la entrega",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TrackingResponse" },
+                "example": {
+                  "deliveryId": "delivery-001",
+                  "status": "EN_CAMINO",
+                  "estimatedArrivalAt": "2026-11-30T15:16:00-05:00",
+                  "courierLocation": { "latitude": -12.08521, "longitude": -76.97094, "accuracyMeters": 35, "capturedAt": "2026-11-30T15:10:00-05:00" },
+                  "events": [
+                    { "status": "ASIGNADO", "occurredAt": "2026-11-30T15:03:00-05:00", "label": "Repartidor asignado" },
+                    { "status": "RECOGIDO", "occurredAt": "2026-11-30T15:07:00-05:00", "label": "Pedido recogido" },
+                    { "status": "EN_CAMINO", "occurredAt": "2026-11-30T15:08:00-05:00", "label": "Pedido en camino" }
+                  ]
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/api/deliveries/{deliveryId}/confirmation": {
+      "post": {
+        "tags": ["Deliveries"],
+        "operationId": "confirmDelivery",
+        "summary": "Confirmar entrega mediante OTP",
+        "parameters": [
+          { "$ref": "#/components/parameters/DeliveryId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ConfirmationRequest" },
+              "example": { "code": "482913" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Entrega confirmada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Delivery" }
+              }
+            }
+          },
+          "400": {
+            "description": "Codigo invalido o expirado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" },
+                "example": { "code": "INVALID_OTP", "message": "El codigo es invalido o expiro.", "traceId": "mock-trace-otp" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/InvalidTransition" },
+          "429": {
+            "description": "Demasiados intentos",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiError" },
+                "example": { "code": "OTP_ATTEMPTS_EXCEEDED", "message": "Espera antes de intentar nuevamente.", "traceId": "mock-trace-rate" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/deliveries/{deliveryId}/abandonment": {
+      "post": {
+        "tags": ["Deliveries"],
+        "operationId": "abandonDelivery",
+        "summary": "Abandonar una entrega antes del recojo",
+        "parameters": [
+          { "$ref": "#/components/parameters/DeliveryId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AbandonmentRequest" },
+              "example": { "reason": "EMERGENCY", "notes": "No podre continuar con la entrega." }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Abandono registrado y reasignacion iniciada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ActionResponse" },
+                "example": { "accepted": true, "message": "La entrega volvera a buscar repartidor." }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/InvalidTransition" }
+        }
+      }
+    },
+    "/api/deliveries/{deliveryId}/incident": {
+      "post": {
+        "tags": ["Deliveries"],
+        "operationId": "reportDeliveryIncident",
+        "summary": "Suspender una entrega por incidencia",
+        "parameters": [
+          { "$ref": "#/components/parameters/DeliveryId" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/IncidentRequest" },
+              "example": { "type": "ACCIDENT", "description": "No puedo continuar temporalmente.", "evidenceUrls": [] }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Incidencia creada y entrega suspendida",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IncidentResponse" },
+                "example": { "incidentId": "incident-001", "deliveryId": "delivery-001", "deliveryStatus": "EN_INCIDENCIA", "createdAt": "2026-11-30T15:12:00-05:00" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/InvalidTransition" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "OfferId": {
+        "name": "offerId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string" },
+        "example": "offer-001"
+      },
+      "DeliveryId": {
+        "name": "deliveryId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string" },
+        "example": "delivery-001"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Solicitud invalida",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" }, "example": { "code": "VALIDATION_ERROR", "message": "Revisa los datos enviados.", "traceId": "mock-trace-400" } } }
+      },
+      "Unauthorized": {
+        "description": "Token ausente, invalido o expirado",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" }, "example": { "code": "UNAUTHORIZED", "message": "Debes iniciar sesion nuevamente.", "traceId": "mock-trace-401" } } }
+      },
+      "Forbidden": {
+        "description": "El usuario no tiene permiso",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" }, "example": { "code": "FORBIDDEN", "message": "No tienes permiso para realizar esta accion.", "traceId": "mock-trace-403" } } }
+      },
+      "NotFound": {
+        "description": "Recurso no encontrado",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" }, "example": { "code": "NOT_FOUND", "message": "No se encontro el recurso solicitado.", "traceId": "mock-trace-404" } } }
+      },
+      "Conflict": {
+        "description": "Conflicto de estado",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" }, "example": { "code": "CONFLICT", "message": "La operacion no puede completarse en el estado actual.", "traceId": "mock-trace-409" } } }
+      },
+      "InvalidTransition": {
+        "description": "Transicion de entrega no permitida",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" }, "example": { "code": "INVALID_DELIVERY_TRANSITION", "message": "La entrega no permite esta accion en su estado actual.", "traceId": "mock-trace-transition" } } }
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "required": ["status", "service", "timestamp"],
+        "properties": {
+          "status": { "type": "string", "example": "ok" },
+          "service": { "type": "string", "example": "delivery-mock" },
+          "timestamp": { "type": "string", "format": "date-time" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "format": "password", "minLength": 8 }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "required": ["accessToken", "tokenType", "expiresIn", "user"],
+        "properties": {
+          "accessToken": { "type": "string" },
+          "tokenType": { "type": "string", "enum": ["Bearer"] },
+          "expiresIn": { "type": "integer", "format": "int32" },
+          "user": { "$ref": "#/components/schemas/UserSummary" }
+        }
+      },
+      "UserSummary": {
+        "type": "object",
+        "required": ["id", "fullName", "email", "roles"],
+        "properties": {
+          "id": { "type": "string" },
+          "fullName": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "roles": { "type": "array", "items": { "type": "string", "enum": ["STUDENT", "COURIER", "ADMIN"] } }
+        }
+      },
+      "AvailabilityStatus": {
+        "type": "string",
+        "enum": ["DISPONIBLE", "NO_DISPONIBLE", "OCUPADO"]
+      },
+      "CourierProfile": {
+        "type": "object",
+        "required": ["id", "userId", "fullName", "enabled", "availability", "locationConsent"],
+        "properties": {
+          "id": { "type": "string" },
+          "userId": { "type": "string" },
+          "fullName": { "type": "string" },
+          "enabled": { "type": "boolean" },
+          "availability": { "$ref": "#/components/schemas/AvailabilityStatus" },
+          "locationConsent": { "type": "boolean" },
+          "activeDeliveryId": { "type": "string", "nullable": true }
+        }
+      },
+      "AvailabilityRequest": {
+        "type": "object",
+        "required": ["availability", "locationConsent"],
+        "properties": {
+          "availability": { "type": "string", "enum": ["DISPONIBLE", "NO_DISPONIBLE"] },
+          "locationConsent": { "type": "boolean" }
+        }
+      },
+      "AvailabilityResponse": {
+        "type": "object",
+        "required": ["courierId", "availability", "locationConsent", "updatedAt"],
+        "properties": {
+          "courierId": { "type": "string" },
+          "availability": { "$ref": "#/components/schemas/AvailabilityStatus" },
+          "locationConsent": { "type": "boolean" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "LocationUpdateRequest": {
+        "type": "object",
+        "required": ["latitude", "longitude", "capturedAt"],
+        "properties": {
+          "latitude": { "type": "number", "format": "double", "minimum": -90, "maximum": 90 },
+          "longitude": { "type": "number", "format": "double", "minimum": -180, "maximum": 180 },
+          "accuracyMeters": { "type": "number", "format": "double", "minimum": 0 },
+          "capturedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "GeoPoint": {
+        "type": "object",
+        "required": ["latitude", "longitude"],
+        "properties": {
+          "latitude": { "type": "number", "format": "double" },
+          "longitude": { "type": "number", "format": "double" },
+          "accuracyMeters": { "type": "number", "format": "double" },
+          "capturedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Place": {
+        "type": "object",
+        "required": ["label", "building", "latitude", "longitude"],
+        "properties": {
+          "label": { "type": "string" },
+          "building": { "type": "string" },
+          "latitude": { "type": "number", "format": "double" },
+          "longitude": { "type": "number", "format": "double" }
+        }
+      },
+      "Money": {
+        "type": "object",
+        "required": ["amount", "currency"],
+        "properties": {
+          "amount": { "type": "number", "format": "double", "minimum": 0 },
+          "currency": { "type": "string", "enum": ["PEN"] }
+        }
+      },
+      "OfferStatus": {
+        "type": "string",
+        "enum": ["PENDING", "ACCEPTED", "REJECTED", "EXPIRED", "INVALIDATED"]
+      },
+      "DeliveryOffer": {
+        "type": "object",
+        "required": ["id", "orderId", "pickup", "dropoff", "distanceMeters", "estimatedMinutes", "compensation", "status", "expiresAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "orderId": { "type": "string" },
+          "pickup": { "$ref": "#/components/schemas/Place" },
+          "dropoff": { "$ref": "#/components/schemas/Place" },
+          "distanceMeters": { "type": "integer" },
+          "estimatedMinutes": { "type": "integer" },
+          "compensation": { "$ref": "#/components/schemas/Money" },
+          "status": { "$ref": "#/components/schemas/OfferStatus" },
+          "expiresAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "OffersResponse": {
+        "type": "object",
+        "required": ["items", "total"],
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/DeliveryOffer" } },
+          "total": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "DeliveryStatus": {
+        "type": "string",
+        "enum": ["BUSCANDO_REPARTIDOR", "ASIGNADO", "RECOGIDO", "EN_CAMINO", "ENTREGADO", "SIN_REPARTIDOR", "EN_INCIDENCIA", "CANCELADO"]
+      },
+      "Delivery": {
+        "type": "object",
+        "required": ["id", "orderId", "status", "pickup", "dropoff", "updatedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "orderId": { "type": "string" },
+          "courierId": { "type": "string", "nullable": true },
+          "status": { "$ref": "#/components/schemas/DeliveryStatus" },
+          "pickup": { "$ref": "#/components/schemas/Place" },
+          "dropoff": { "$ref": "#/components/schemas/Place" },
+          "assignedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "TrackingEvent": {
+        "type": "object",
+        "required": ["status", "occurredAt", "label"],
+        "properties": {
+          "status": { "$ref": "#/components/schemas/DeliveryStatus" },
+          "occurredAt": { "type": "string", "format": "date-time" },
+          "label": { "type": "string" }
+        }
+      },
+      "TrackingResponse": {
+        "type": "object",
+        "required": ["deliveryId", "status", "events"],
+        "properties": {
+          "deliveryId": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/DeliveryStatus" },
+          "estimatedArrivalAt": { "type": "string", "format": "date-time", "nullable": true },
+          "courierLocation": { "allOf": [{ "$ref": "#/components/schemas/GeoPoint" }], "nullable": true },
+          "events": { "type": "array", "items": { "$ref": "#/components/schemas/TrackingEvent" } }
+        }
+      },
+      "ConfirmationRequest": {
+        "type": "object",
+        "required": ["code"],
+        "properties": {
+          "code": { "type": "string", "pattern": "^[0-9]{6}$", "example": "482913" }
+        }
+      },
+      "AbandonmentRequest": {
+        "type": "object",
+        "required": ["reason"],
+        "properties": {
+          "reason": { "type": "string", "enum": ["EMERGENCY", "VEHICLE_ISSUE", "PERSONAL", "OTHER"] },
+          "notes": { "type": "string", "maxLength": 500 }
+        }
+      },
+      "IncidentRequest": {
+        "type": "object",
+        "required": ["type", "description"],
+        "properties": {
+          "type": { "type": "string", "enum": ["ACCIDENT", "ORDER_DAMAGED", "CUSTOMER_UNAVAILABLE", "SECURITY", "OTHER"] },
+          "description": { "type": "string", "minLength": 5, "maxLength": 1000 },
+          "evidenceUrls": { "type": "array", "maxItems": 5, "items": { "type": "string", "format": "uri" } }
+        }
+      },
+      "IncidentResponse": {
+        "type": "object",
+        "required": ["incidentId", "deliveryId", "deliveryStatus", "createdAt"],
+        "properties": {
+          "incidentId": { "type": "string" },
+          "deliveryId": { "type": "string" },
+          "deliveryStatus": { "$ref": "#/components/schemas/DeliveryStatus" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ActionResponse": {
+        "type": "object",
+        "required": ["accepted", "message"],
+        "properties": {
+          "accepted": { "type": "boolean" },
+          "message": { "type": "string" }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "required": ["code", "message"],
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" },
+          "traceId": { "type": "string" },
+          "details": { "type": "object", "additionalProperties": true }
+        }
+      }
+    }
+  },
+  "security": [
+    { "bearerAuth": [] }
+  ]
+}
