@@ -3,13 +3,17 @@ import 'package:provider/provider.dart';
 
 import '../../../core/presentation/view_state.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../auth/presentation/app_mode_switcher.dart';
+import '../../auth/domain/models/auth_session.dart';
+import '../../auth/presentation/app_mode_bar.dart';
 import '../../auth/presentation/app_session_controller.dart';
 import '../domain/models/delivery_models.dart';
 import 'delivery_tracking_view_model.dart';
 
 class DeliveryTrackingPage extends StatelessWidget {
   const DeliveryTrackingPage({
+    required this.user,
+    required this.onLogout,
+    this.onProfile,
     required this.onBack,
     required this.onModeChanged,
     required this.onFinished,
@@ -17,97 +21,96 @@ class DeliveryTrackingPage extends StatelessWidget {
   });
 
   final VoidCallback onBack;
+  final AuthUser user;
+  final Future<void> Function() onLogout;
+  final VoidCallback? onProfile;
   final ValueChanged<AppMode> onModeChanged;
   final VoidCallback onFinished;
 
   @override
   Widget build(BuildContext context) {
+    final appBar = AppModeBar(
+      user: user,
+      onLogout: onLogout,
+      onProfile: onProfile,
+      mode: AppMode.courier,
+      canUseCourier: true,
+      onChanged: onModeChanged,
+    );
     final vm = context.watch<DeliveryTrackingViewModel>();
     final delivery = vm.delivery;
     if (delivery == null) {
-      return const Scaffold(
-        body: Center(child: Text('No hay entrega activa.')),
+      return Scaffold(
+        appBar: appBar,
+        body: const Center(child: Text('No hay entrega activa.')),
       );
     }
 
     return Scaffold(
+      appBar: appBar,
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: AppModeSwitcher(
-                mode: AppMode.courier,
-                canUseCourier: true,
-                onChanged: onModeChanged,
-              ),
-            ),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: vm.loadTracking,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          key: const Key('backToCourierHome'),
-                          onPressed: onBack,
-                          icon: const Icon(Icons.arrow_back),
-                          tooltip: 'Volver a repartos',
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            'Entrega ${delivery.orderId}',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                        ),
-                        _StatusBadge(delivery.status),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    SelectableText('ID de entrega: ${delivery.id}'),
-                    const SizedBox(height: 8),
-                    _RouteCard(delivery: delivery),
-                    if (vm.successMessage case final message?) ...[
-                      const SizedBox(height: 12),
-                      _Feedback(message: message, isError: false),
-                    ],
-                    if (vm.errorMessage case final error?) ...[
-                      const SizedBox(height: 12),
-                      _Feedback(message: error, isError: true),
-                    ],
-                    const SizedBox(height: 18),
-                    _DeliveryActions(
-                      viewModel: vm,
-                      onAbandon: () => _showAbandonment(context, vm),
-                      onIncident: () => _showIncident(context, vm),
-                      onConfirm: () => _showOtp(context, vm),
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Seguimiento',
+        child: RefreshIndicator(
+          onRefresh: vm.loadTracking,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    key: const Key('backToCourierHome'),
+                    onPressed: onBack,
+                    icon: const Icon(Icons.arrow_back),
+                    tooltip: 'Volver a repartos',
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      'Entrega ${delivery.orderId}',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
-                    const SizedBox(height: 12),
-                    if (vm.state == ViewState.loading)
-                      const Center(child: CircularProgressIndicator())
-                    else if (vm.tracking == null)
-                      OutlinedButton.icon(
-                        onPressed: vm.loadTracking,
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Cargar seguimiento'),
-                      )
-                    else
-                      ...vm.tracking!.events.map(
-                        (event) => _TrackingEventTile(event: event),
-                      ),
-                  ],
-                ),
+                  ),
+                  _StatusBadge(delivery.status),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+              SelectableText('ID de entrega: ${delivery.id}'),
+              const SizedBox(height: 8),
+              _RouteCard(delivery: delivery),
+              if (vm.successMessage case final message?) ...[
+                const SizedBox(height: 12),
+                _Feedback(message: message, isError: false),
+              ],
+              if (vm.errorMessage case final error?) ...[
+                const SizedBox(height: 12),
+                _Feedback(message: error, isError: true),
+              ],
+              const SizedBox(height: 18),
+              _DeliveryActions(
+                viewModel: vm,
+                onAbandon: () => _showAbandonment(context, vm),
+                onIncident: () => _showIncident(context, vm),
+                onConfirm: () => _showOtp(context, vm),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Seguimiento',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              if (vm.state == ViewState.loading)
+                const Center(child: CircularProgressIndicator())
+              else if (vm.tracking == null)
+                OutlinedButton.icon(
+                  onPressed: vm.loadTracking,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Cargar seguimiento'),
+                )
+              else
+                ...vm.tracking!.events.map(
+                  (event) => _TrackingEventTile(event: event),
+                ),
+            ],
+          ),
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../domain/models/auth_session.dart';
+import '../domain/models/user_profile.dart';
 import '../domain/repositories/auth_repository.dart';
 import '../domain/repositories/mode_preference.dart';
 
@@ -20,11 +21,12 @@ class AppSessionController extends ChangeNotifier {
   AppMode mode = AppMode.buying;
   AuthSession? session;
   String? notice;
+  String loginEmailHint = '';
   bool _courierAccessBlocked = false;
 
   bool get canUseCourier =>
       !_courierAccessBlocked &&
-      session?.user.courierEnabled != false &&
+      session?.user.courierEnabled == true &&
       (session?.user.roles.contains('COURIER') ?? false);
 
   Future<void> restore() async {
@@ -62,6 +64,7 @@ class AppSessionController extends ChangeNotifier {
       // A storage failure should not prevent account access.
     }
     session = authenticatedSession;
+    loginEmailHint = '';
     _courierAccessBlocked = false;
     mode = canUseCourier ? preferred ?? AppMode.buying : AppMode.buying;
     notice = null;
@@ -80,9 +83,22 @@ class AppSessionController extends ChangeNotifier {
     await _modeWrite;
   }
 
-  Future<void> signOut() async {
+  void applyProfile(UserProfile profile) {
+    final current = session;
+    if (state != AppSessionState.signedIn || current == null) return;
+    session = current.withProfile(profile);
+    if (!canUseCourier && mode == AppMode.courier) {
+      mode = AppMode.buying;
+      _rememberMode(mode);
+    }
+    notifyListeners();
+  }
+
+  Future<void> signOut({bool rememberEmail = false}) async {
+    final email = rememberEmail ? session?.user.email ?? '' : '';
     await _repository.logout();
     _setSignedOut();
+    loginEmailHint = email;
     notifyListeners();
   }
 
@@ -96,7 +112,7 @@ class AppSessionController extends ChangeNotifier {
       return;
     }
     await _repository.clearSession();
-    _setSignedOut('Tu sesión expiró. Inicia sesión nuevamente.');
+    _setSignedOut('Tu sesión venció. Inicia sesión nuevamente.');
     notifyListeners();
   }
 
@@ -116,6 +132,7 @@ class AppSessionController extends ChangeNotifier {
 
   void _setSignedOut([String? message]) {
     session = null;
+    loginEmailHint = '';
     mode = AppMode.buying;
     _courierAccessBlocked = false;
     notice = message;

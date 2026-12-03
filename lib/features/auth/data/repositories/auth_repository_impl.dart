@@ -90,16 +90,21 @@ class AuthRepositoryImpl implements AuthRepository {
       await clearSession();
       return null;
     }
+    final localSession = AuthSession(accessToken: token, user: user);
     try {
-      await _remoteDataSource.checkSession();
+      final dto = await _guard(_remoteDataSource.profile);
+      return localSession.withProfile(dto.profile);
     } on ApiException catch (failure) {
       if (failure.statusCode == 401 || failure.statusCode == 403) {
         await clearSession();
         return null;
       }
       // Retain local restoration when the gateway is temporarily unavailable.
+    } on FormatException {
+      await clearSession();
+      return null;
     }
-    return AuthSession(accessToken: token, user: user);
+    return localSession;
   }
 
   @override

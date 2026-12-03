@@ -13,12 +13,14 @@ class AuthAccessPage extends StatelessWidget {
     required this.repository,
     required this.onAuthenticated,
     this.initialError,
+    this.initialEmail = '',
     super.key,
   });
 
   final AuthRepository repository;
   final ValueChanged<AuthSession> onAuthenticated;
   final String? initialError;
+  final String initialEmail;
 
   @override
   Widget build(BuildContext context) => ChangeNotifierProvider(
@@ -35,7 +37,7 @@ class AuthAccessPage extends StatelessWidget {
               onAuthenticated: onAuthenticated,
             ),
             child: LoginPage(
-              initialEmail: flow.email,
+              initialEmail: flow.email.isEmpty ? initialEmail : flow.email,
               notice: flow.notice,
               onRegister: (email) =>
                   flow.go(AuthScreen.register, address: email),

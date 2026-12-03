@@ -53,8 +53,10 @@ void main() {
 
 AuthRepositoryImpl _repository(_TokenStore tokenStore, _UserStore userStore) {
   final client = MockClient(
-    (_) async => http.Response(
-      '''{"accessToken":"fixture-token","tokenType":"Bearer","expiresIn":3600,"user":{"id":"user-1","fullName":"Cuenta de Prueba","email":"fixture.courier@aloe.ulima.edu.pe","roles":["COURIER"],"courierEnabled":true}}''',
+    (request) async => http.Response(
+      request.url.path == '/api/v1/users/me'
+          ? '''{"id":"user-1","fullName":"Cuenta de Prueba","email":"fixture.courier@aloe.ulima.edu.pe","roles":["COURIER"],"courierEnabled":true,"status":"ACTIVO"}'''
+          : '''{"accessToken":"fixture-token","tokenType":"Bearer","expiresIn":3600,"user":{"id":"user-1","fullName":"Cuenta de Prueba","email":"fixture.courier@aloe.ulima.edu.pe","roles":["COURIER"],"courierEnabled":true}}''',
       200,
       headers: {'content-type': 'application/json'},
     ),

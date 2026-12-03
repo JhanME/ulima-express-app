@@ -5,10 +5,13 @@ import 'package:provider/provider.dart';
 
 import 'core/theme/app_theme.dart';
 import 'features/auth/domain/repositories/auth_repository.dart';
+import 'features/auth/domain/repositories/courier_role_repository.dart';
 import 'features/auth/domain/repositories/mode_preference.dart'
     show ModePreference;
 import 'features/auth/presentation/app_session_controller.dart';
 import 'features/auth/presentation/auth_access_page.dart';
+import 'features/auth/presentation/account_profile_page.dart';
+import 'features/auth/presentation/courier_role_view_model.dart';
 import 'features/buyer/presentation/buyer_home_page.dart';
 import 'features/buyer/presentation/purchase_view_model.dart';
 import 'features/buyer/domain/purchase_repository.dart';
@@ -27,6 +30,7 @@ class UlExpressApp extends StatelessWidget {
     required this.deliveryRepository,
     required this.purchaseRepository,
     required this.modePreference,
+    required this.courierRoleRepository,
     super.key,
   });
 
@@ -35,6 +39,7 @@ class UlExpressApp extends StatelessWidget {
   final DeliveryRepository deliveryRepository;
   final PurchaseRepository purchaseRepository;
   final ModePreference modePreference;
+  final CourierRoleRepository courierRoleRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +64,7 @@ class UlExpressApp extends StatelessWidget {
             AppSessionState.signedOut => AuthAccessPage(
               repository: authRepository,
               initialError: controller.notice,
+              initialEmail: controller.loginEmailHint,
               onAuthenticated: (session) =>
                   unawaited(controller.accept(session)),
             ),
@@ -67,6 +73,7 @@ class UlExpressApp extends StatelessWidget {
               courierRepository: courierRepository,
               deliveryRepository: deliveryRepository,
               purchaseRepository: purchaseRepository,
+              courierRoleRepository: courierRoleRepository,
             ),
           },
         ),
@@ -81,12 +88,14 @@ class _AuthenticatedShell extends StatefulWidget {
     required this.courierRepository,
     required this.deliveryRepository,
     required this.purchaseRepository,
+    required this.courierRoleRepository,
   });
 
   final AppSessionController controller;
   final CourierRepository courierRepository;
   final DeliveryRepository deliveryRepository;
   final PurchaseRepository purchaseRepository;
+  final CourierRoleRepository courierRoleRepository;
 
   @override
   State<_AuthenticatedShell> createState() => _AuthenticatedShellState();
@@ -97,12 +106,20 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
   late final DeliveryOffersViewModel _offersViewModel;
   late final DeliveryTrackingViewModel _trackingViewModel;
   late final PurchaseViewModel _purchaseViewModel;
+  late final CourierRoleViewModel _courierRoleViewModel;
   bool _courierLoaded = false;
   bool _showTracking = false;
+  bool _showProfile = false;
 
   @override
   void initState() {
     super.initState();
+    _courierRoleViewModel = CourierRoleViewModel(
+      widget.courierRoleRepository,
+      widget.controller,
+      widget.controller.session!,
+    );
+    unawaited(_courierRoleViewModel.initialize());
     _purchaseViewModel = PurchaseViewModel(
       widget.purchaseRepository,
       widget.deliveryRepository,
@@ -125,10 +142,14 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
 
   void _setMode(AppMode mode) {
     unawaited(widget.controller.setMode(mode));
-    if (mode == AppMode.courier) unawaited(_loadCourierData());
-    if (mode == AppMode.buying && _showTracking) {
-      setState(() => _showTracking = false);
+    if (widget.controller.mode == AppMode.courier) {
+      unawaited(_loadCourierData());
     }
+  }
+
+  void _openProfile() {
+    setState(() => _showProfile = true);
+    unawaited(_courierRoleViewModel.refresh());
   }
 
   Future<void> _loadCourierData() async {
@@ -165,6 +186,15 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
+    if (_showProfile) {
+      return ChangeNotifierProvider.value(
+        value: _courierRoleViewModel,
+        child: AccountProfilePage(
+          user: controller.session!.user,
+          onBack: () => setState(() => _showProfile = false),
+        ),
+      );
+    }
     if (controller.mode == AppMode.buying) {
       return BuyerHomePage(
         purchase: _purchaseViewModel,
@@ -173,6 +203,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
         notice: controller.notice,
         onModeChanged: _setMode,
         onLogout: controller.signOut,
+        onProfile: _openProfile,
       );
     }
 
@@ -186,6 +217,9 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
       return ChangeNotifierProvider.value(
         value: _trackingViewModel,
         child: DeliveryTrackingPage(
+          user: controller.session!.user,
+          onLogout: controller.signOut,
+          onProfile: _openProfile,
           onBack: () => setState(() => _showTracking = false),
           onModeChanged: _setMode,
           onFinished: _finishDelivery,
@@ -199,15 +233,18 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
         ChangeNotifierProvider.value(value: _offersViewModel),
       ],
       child: CourierHomePage(
+        user: controller.session!.user,
         onModeChanged: _setMode,
         onOpenDelivery: _openDelivery,
         onLogout: controller.signOut,
+        onProfile: _openProfile,
       ),
     );
   }
 
   @override
   void dispose() {
+    _courierRoleViewModel.dispose();
     _purchaseViewModel.dispose();
     _courierViewModel.dispose();
     _offersViewModel.dispose();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:ulimaespress/core/presentation/view_state.dart';
+import 'package:ulimaespress/features/auth/domain/models/auth_session.dart';
 import 'package:ulimaespress/features/delivery/domain/models/delivery_models.dart';
 import 'package:ulimaespress/features/delivery/domain/repositories/delivery_repository.dart';
 import 'package:ulimaespress/features/delivery/presentation/delivery_tracking_page.dart';
@@ -20,6 +21,13 @@ void main() {
         home: ChangeNotifierProvider.value(
           value: viewModel,
           child: DeliveryTrackingPage(
+            user: const AuthUser(
+              id: 'courier',
+              fullName: 'Jhan Mocaico',
+              email: 'courier@example.test',
+              roles: ['COURIER'],
+            ),
+            onLogout: () async {},
             onBack: () {},
             onModeChanged: (_) {},
             onFinished: () {},

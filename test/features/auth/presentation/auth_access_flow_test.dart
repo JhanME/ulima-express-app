@@ -28,6 +28,7 @@ const _user = {
   'email': _email,
   'roles': ['STUDENT'],
   'courierEnabled': false,
+  'status': 'ACTIVO',
 };
 const _login = {
   'accessToken': 'fixture-jwt',

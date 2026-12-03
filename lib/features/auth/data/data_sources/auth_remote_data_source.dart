@@ -2,6 +2,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/network/api_exception.dart';
 import '../dtos/login_response_dto.dart';
 import '../dtos/registration_dto.dart';
+import '../dtos/user_profile_dto.dart';
 
 class AuthRemoteDataSource {
   const AuthRemoteDataSource(this._apiClient);
@@ -54,9 +55,13 @@ class AuthRemoteDataSource {
     return LoginResponseDto.fromJson(json);
   }
 
-  Future<void> checkSession() async {
-    await _apiClient.get('/api/v1/users/me');
-  }
+  Future<UserProfileDto> profile() async =>
+      UserProfileDto.fromJson(await _apiClient.get('/api/v1/users/me'));
+
+  Future<CourierRoleRequestDto> requestCourierRole() async =>
+      CourierRoleRequestDto.fromJson(
+        await _apiClient.post('/api/v1/users/me/courier-role-request'),
+      );
 
   Future<void> logout() async {
     await _apiClient.post('$_auth/logout');

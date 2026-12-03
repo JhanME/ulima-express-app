@@ -3,7 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../../../core/presentation/view_state.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../auth/presentation/app_mode_switcher.dart';
+import '../../auth/domain/models/auth_session.dart';
+import '../../auth/presentation/app_mode_bar.dart';
 import '../../auth/presentation/app_session_controller.dart';
 import '../../delivery/domain/models/delivery_models.dart';
 import '../../delivery/presentation/delivery_offer_card.dart';
@@ -13,14 +14,18 @@ import 'courier_home_view_model.dart';
 
 class CourierHomePage extends StatefulWidget {
   const CourierHomePage({
+    required this.user,
     required this.onModeChanged,
     required this.onOpenDelivery,
     required this.onLogout,
+    this.onProfile,
     super.key,
   });
   final ValueChanged<AppMode> onModeChanged;
+  final AuthUser user;
   final VoidCallback onOpenDelivery;
   final Future<void> Function() onLogout;
+  final VoidCallback? onProfile;
 
   @override
   State<CourierHomePage> createState() => _CourierHomePageState();
@@ -55,21 +60,15 @@ class _CourierHomePageState extends State<CourierHomePage> {
     final vm = context.watch<CourierHomeViewModel>();
     final offersVm = context.watch<DeliveryOffersViewModel>();
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: AppModeSwitcher(
-                mode: AppMode.courier,
-                canUseCourier: true,
-                onChanged: widget.onModeChanged,
-              ),
-            ),
-            Expanded(child: _body(context, vm, offersVm)),
-          ],
-        ),
+      appBar: AppModeBar(
+        user: widget.user,
+        onLogout: widget.onLogout,
+        onProfile: widget.onProfile,
+        mode: AppMode.courier,
+        canUseCourier: true,
+        onChanged: widget.onModeChanged,
       ),
+      body: SafeArea(child: _body(context, vm, offersVm)),
       bottomNavigationBar: const _CourierNavigation(),
     );
   }
@@ -98,7 +97,7 @@ class _CourierHomePageState extends State<CourierHomePage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
-          _RoleHeader(profile: profile, onLogout: widget.onLogout),
+          _RoleHeader(profile: profile),
           const SizedBox(height: 20),
           _AvailabilityCard(
             profile: profile,
@@ -265,67 +264,32 @@ class _ActiveDelivery extends StatelessWidget {
 }
 
 class _RoleHeader extends StatelessWidget {
-  const _RoleHeader({required this.profile, required this.onLogout});
+  const _RoleHeader({required this.profile});
   final CourierProfile profile;
-  final Future<void> Function() onLogout;
 
   @override
   Widget build(BuildContext context) {
-    final names = profile.fullName.trim().split(RegExp(r'\s+'));
+    final names = profile.fullName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((name) => name.isNotEmpty);
     final firstName = names.firstOrNull ?? 'repartidor';
-    final initials = names.take(2).map((name) => name[0].toUpperCase()).join();
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Modo repartidor',
-                style: TextStyle(fontSize: 14, color: AppColors.muted),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                'Hola, $firstName',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-            ],
-          ),
+        const Text(
+          'Modo repartidor',
+          style: TextStyle(fontSize: 14, color: AppColors.muted),
         ),
-        PopupMenuButton<_CourierMenuAction>(
-          key: const Key('courierMenu'),
-          tooltip: 'Opciones de cuenta',
-          onSelected: (action) async {
-            if (action == _CourierMenuAction.logout) await onLogout();
-          },
-          itemBuilder: (_) => const [
-            PopupMenuItem(
-              value: _CourierMenuAction.logout,
-              child: Row(
-                children: [
-                  Icon(Icons.logout, size: 20),
-                  SizedBox(width: 10),
-                  Text('Cerrar sesión'),
-                ],
-              ),
-            ),
-          ],
-          child: CircleAvatar(
-            radius: 24,
-            backgroundColor: AppColors.orangeSoft,
-            foregroundColor: AppColors.orange,
-            child: Text(
-              initials,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
+        const SizedBox(height: 3),
+        Text(
+          'Hola, $firstName',
+          style: Theme.of(context).textTheme.headlineMedium,
         ),
       ],
     );
   }
 }
-
-enum _CourierMenuAction { logout }
 
 class _AvailabilityCard extends StatelessWidget {
   const _AvailabilityCard({
@@ -602,7 +566,6 @@ class _CourierNavigation extends StatelessWidget {
         icon: Icon(Icons.notifications_outlined),
         label: 'Avisos',
       ),
-      NavigationDestination(icon: Icon(Icons.person_outline), label: 'Perfil'),
     ],
   );
 }

@@ -93,7 +93,7 @@ void main() {
 
     expect(controller.state, AppSessionState.signedOut);
     expect(repository.clearCount, 1);
-    expect(controller.notice, contains('expiró'));
+    expect(controller.notice, contains('venció'));
   });
 
   test('403 conserva la cuenta y deshabilita el modo repartidor', () async {
@@ -133,6 +133,7 @@ AuthSession _session({
     fullName: 'Cuenta de Prueba',
     email: 'fixture.courier@aloe.ulima.edu.pe',
     roles: roles,
+    courierEnabled: roles.contains('COURIER'),
   ),
 );
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../auth/domain/models/auth_session.dart';
-import '../../auth/presentation/app_mode_switcher.dart';
+import '../../auth/presentation/app_mode_bar.dart';
 import '../../auth/presentation/app_session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/presentation/view_state.dart';
@@ -16,6 +16,7 @@ class BuyerHomePage extends StatefulWidget {
     required this.onModeChanged,
     required this.onLogout,
     this.purchase,
+    this.onProfile,
     super.key,
   });
 
@@ -25,6 +26,7 @@ class BuyerHomePage extends StatefulWidget {
   final ValueChanged<AppMode> onModeChanged;
   final Future<void> Function() onLogout;
   final PurchaseViewModel? purchase;
+  final VoidCallback? onProfile;
 
   @override
   State<BuyerHomePage> createState() => _BuyerHomePageState();
@@ -71,9 +73,16 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
         .split(RegExp(r'\s+'))
         .where((name) => name.isNotEmpty);
     final firstName = names.firstOrNull ?? 'estudiante';
-    final initials = names.take(2).map((name) => name[0].toUpperCase()).join();
 
     return Scaffold(
+      appBar: AppModeBar(
+        user: widget.user,
+        onLogout: widget.onLogout,
+        onProfile: widget.onProfile,
+        mode: AppMode.buying,
+        canUseCourier: widget.canUseCourier,
+        onChanged: widget.onModeChanged,
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {
@@ -97,64 +106,14 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Modo comprador',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Hola, $firstName',
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                      ],
-                    ),
-                  ),
-                  PopupMenuButton<_BuyerMenuAction>(
-                    key: const Key('buyerMenu'),
-                    tooltip: 'Opciones de cuenta',
-                    onSelected: (action) async {
-                      if (action == _BuyerMenuAction.logout) {
-                        await widget.onLogout();
-                      }
-                    },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
-                        value: _BuyerMenuAction.logout,
-                        child: Row(
-                          children: [
-                            Icon(Icons.logout, size: 20),
-                            SizedBox(width: 10),
-                            Text('Cerrar sesión'),
-                          ],
-                        ),
-                      ),
-                    ],
-                    child: CircleAvatar(
-                      radius: 24,
-                      backgroundColor: AppColors.orangeSoft,
-                      foregroundColor: AppColors.orange,
-                      child: Text(
-                        initials,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ],
+              const Text(
+                'Modo comprador',
+                style: TextStyle(fontSize: 14, color: AppColors.muted),
               ),
-              const SizedBox(height: 20),
-              AppModeSwitcher(
-                mode: AppMode.buying,
-                canUseCourier: widget.canUseCourier,
-                onChanged: widget.onModeChanged,
+              const SizedBox(height: 3),
+              Text(
+                'Hola, $firstName',
+                style: Theme.of(context).textTheme.headlineMedium,
               ),
               if (widget.notice != null) ...[
                 const SizedBox(height: 14),
@@ -202,8 +161,6 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
     );
   }
 }
-
-enum _BuyerMenuAction { logout }
 
 class _Notice extends StatelessWidget {
   const _Notice({required this.message});

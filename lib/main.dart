@@ -8,6 +8,7 @@ import 'core/network/api_client.dart';
 import 'core/storage/token_store.dart';
 import 'features/auth/data/data_sources/auth_remote_data_source.dart';
 import 'features/auth/data/repositories/auth_repository_impl.dart';
+import 'features/auth/data/repositories/courier_role_repository_impl.dart';
 import 'features/auth/data/storage/auth_user_store.dart';
 import 'features/auth/data/storage/secure_mode_preference.dart';
 import 'features/buyer/data/purchase_remote_data_source.dart';
@@ -27,15 +28,20 @@ void main() {
     client: http.Client(),
     tokenStore: tokenStore,
   );
+  final authRemote = AuthRemoteDataSource(apiClient);
 
   runApp(
     UlExpressApp(
+      courierRoleRepository: CourierRoleRepositoryImpl(
+        authRemote,
+        secureStorage,
+      ),
       modePreference: SecureModePreference(secureStorage),
       purchaseRepository: PurchaseRepositoryImpl(
         PurchaseRemoteDataSource(apiClient),
       ),
       authRepository: AuthRepositoryImpl(
-        remoteDataSource: AuthRemoteDataSource(apiClient),
+        remoteDataSource: authRemote,
         tokenStore: tokenStore,
         userStore: SecureAuthUserStore(secureStorage),
       ),
