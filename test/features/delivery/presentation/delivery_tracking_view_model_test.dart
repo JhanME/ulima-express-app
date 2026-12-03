@@ -30,13 +30,13 @@ void main() {
 
     await tester.tap(find.byKey(const Key('confirmOtpButton')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('otpField')), '482913');
+    await tester.enterText(find.byKey(const Key('otpField')), '135790');
     await tester.tap(find.text('Confirmar'));
     await tester.pump();
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(repository.receivedOtp, '482913');
+    expect(repository.receivedOtp, '135790');
     expect(find.text('ENTREGADO'), findsOneWidget);
   });
 
@@ -52,8 +52,8 @@ void main() {
     expect(await viewModel.startTrip(), isTrue);
     expect(viewModel.delivery?.status, DeliveryStatus.inTransit);
 
-    expect(await viewModel.confirmOtp('482913'), isTrue);
-    expect(repository.receivedOtp, '482913');
+    expect(await viewModel.confirmOtp('135790'), isTrue);
+    expect(repository.receivedOtp, '135790');
     expect(viewModel.delivery?.status, DeliveryStatus.delivered);
   });
 

@@ -59,7 +59,7 @@
               "schema": { "$ref": "#/components/schemas/LoginRequest" },
               "example": {
                 "email": "repartidor@aloe.ulima.edu.pe",
-                "password": "Demo1234!"
+                "password": "<mock-password>"
               }
             }
           }
@@ -71,7 +71,7 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/LoginResponse" },
                 "example": {
-                  "accessToken": "mock-jwt-courier-token",
+                  "accessToken": "mock-token-fixture",
                   "tokenType": "Bearer",
                   "expiresIn": 3600,
                   "user": {
@@ -419,7 +419,7 @@
           "content": {
             "application/json": {
               "schema": { "$ref": "#/components/schemas/ConfirmationRequest" },
-              "example": { "code": "482913" }
+              "example": { "code": "000000" }
             }
           }
         },
@@ -755,7 +755,7 @@
         "type": "object",
         "required": ["code"],
         "properties": {
-          "code": { "type": "string", "pattern": "^[0-9]{6}$", "example": "482913" }
+          "code": { "type": "string", "pattern": "^[0-9]{6}$", "example": "000000" }
         }
       },
       "AbandonmentRequest": {

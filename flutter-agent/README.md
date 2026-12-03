@@ -48,9 +48,7 @@ flutter run --dart-define=API_BASE_URL=https://10.0.2.2:3001
 ## Datos de prueba
 
 - Usuario: `repartidor@aloe.ulima.edu.pe`
-- Contraseña: `Demo1234!`
-- Bearer token simulado: `mock-jwt-courier-token`
-- OTP válido de ejemplo: `482913`
+- Configura en Mockoon una contraseña de prueba, un token ficticio y un código de entrega exclusivos para ese entorno.
 - Oferta: `offer-001`
 - Entrega: `delivery-001`
 

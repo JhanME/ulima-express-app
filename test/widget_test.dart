@@ -22,10 +22,15 @@ void main() {
     await tester.pumpWidget(_testApp());
     await tester.enterText(
       find.byKey(const Key('emailField')),
-      'otro@gmail.com',
+      'fixture-only@gmail.com',
     );
-    await tester.enterText(find.byKey(const Key('passwordField')), 'Demo1234!');
-    await tester.tap(find.byKey(const Key('loginButton')));
+    await tester.enterText(
+      find.byKey(const Key('passwordField')),
+      'FixtureOnly012',
+    );
+    final loginButton = find.byKey(const Key('loginButton'));
+    await tester.ensureVisible(loginButton);
+    await tester.tap(loginButton);
     await tester.pump();
 
     expect(find.byKey(const Key('loginError')), findsOneWidget);
@@ -42,6 +47,8 @@ Widget _testApp() => MaterialApp(
 
 class _FakeAuthRepository implements AuthRepository {
   @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  @override
   Future<AuthSession> login({
     required String email,
     required String password,
@@ -51,7 +58,7 @@ class _FakeAuthRepository implements AuthRepository {
       accessToken: 'token',
       user: AuthUser(
         id: '1',
-        fullName: 'Alex Mocaico',
+        fullName: 'Cuenta de Prueba',
         email: email,
         roles: const ['COURIER'],
       ),

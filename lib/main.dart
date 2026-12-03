@@ -9,6 +9,7 @@ import 'core/storage/token_store.dart';
 import 'features/auth/data/data_sources/auth_remote_data_source.dart';
 import 'features/auth/data/repositories/auth_repository_impl.dart';
 import 'features/auth/data/storage/auth_user_store.dart';
+import 'features/auth/data/storage/secure_mode_preference.dart';
 import 'features/buyer/data/purchase_remote_data_source.dart';
 import 'features/buyer/data/purchase_repository_impl.dart';
 import 'features/courier/data/data_sources/courier_remote_data_source.dart';
@@ -29,6 +30,7 @@ void main() {
 
   runApp(
     UlExpressApp(
+      modePreference: SecureModePreference(secureStorage),
       purchaseRepository: PurchaseRepositoryImpl(
         PurchaseRemoteDataSource(apiClient),
       ),

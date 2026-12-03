@@ -70,18 +70,39 @@ class ApiClient {
     if (body != null) request.body = jsonEncode(body);
 
     try {
-      final streamed = await _client.send(request).timeout(timeout);
-      final response = await http.Response.fromStream(streamed);
-      final decoded = _decode(response.body);
+      final response = await _client
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(timeout);
+      final content = utf8.decode(response.bodyBytes, allowMalformed: true);
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        return decoded;
+        return _decode(content);
       }
+      // Proxies may return HTML or an empty body. Keep the HTTP status.
+      Map<String, dynamic> decoded;
+      try {
+        decoded = _decode(content);
+      } on ApiException {
+        decoded = const {};
+      }
+      final details = decoded['details'];
+      final retrySeconds =
+          int.tryParse(response.headers['retry-after'] ?? '') ??
+          (details is Map && details['retryAfterSeconds'] is int
+              ? details['retryAfterSeconds'] as int
+              : null);
       throw ApiException(
         statusCode: response.statusCode,
-        code: decoded['code'] as String?,
-        message:
-            decoded['message'] as String? ??
-            'No se pudo completar la solicitud.',
+        code: decoded['code'] is String ? decoded['code'] as String : null,
+        message: decoded['message'] is String
+            ? decoded['message'] as String
+            : 'No se pudo completar la solicitud.',
+        retryAfter: retrySeconds != null && retrySeconds >= 0
+            ? Duration(seconds: retrySeconds)
+            : null,
+        traceId: decoded['traceId'] is String
+            ? decoded['traceId'] as String
+            : response.headers['x-trace-id'],
       );
     } on TimeoutException {
       throw const ApiException(

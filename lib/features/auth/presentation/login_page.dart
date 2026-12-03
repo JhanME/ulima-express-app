@@ -5,13 +5,26 @@ import '../../../core/theme/app_theme.dart';
 import 'login_view_model.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({
+    this.initialEmail = '',
+    this.notice,
+    this.onRegister,
+    this.onForgot,
+    this.onVerify,
+    super.key,
+  });
+
+  final String initialEmail;
+  final String? notice;
+  final ValueChanged<String>? onRegister;
+  final ValueChanged<String>? onForgot;
+  final ValueChanged<String>? onVerify;
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.initialEmail);
   final _password = TextEditingController();
   bool _remember = true;
   bool _obscure = true;
@@ -77,122 +90,143 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ],
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Inicia sesión',
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 16),
-                        const _Label('Correo institucional'),
-                        TextField(
-                          key: const Key('emailField'),
-                          controller: _email,
-                          enabled: !vm.isLoading,
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          autocorrect: false,
-                          decoration: const InputDecoration(
-                            hintText: 'nombre@aloe.ulima.edu.pe',
+                    child: AutofillGroup(
+                      onDisposeAction: AutofillContextAction.cancel,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Inicia sesión',
+                            style: Theme.of(context).textTheme.headlineMedium,
                           ),
-                        ),
-                        const SizedBox(height: 14),
-                        const _Label('Contraseña'),
-                        TextField(
-                          key: const Key('passwordField'),
-                          controller: _password,
-                          enabled: !vm.isLoading,
-                          obscureText: _obscure,
-                          onSubmitted: (_) => _submit(),
-                          decoration: InputDecoration(
-                            hintText: 'Ingresa tu contraseña',
-                            suffixIcon: IconButton(
-                              tooltip: _obscure
-                                  ? 'Mostrar contraseña'
-                                  : 'Ocultar contraseña',
-                              onPressed: () =>
-                                  setState(() => _obscure = !_obscure),
-                              icon: Icon(
-                                _obscure
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
+                          const SizedBox(height: 16),
+                          const _Label('Correo institucional'),
+                          TextField(
+                            key: const Key('emailField'),
+                            controller: _email,
+                            enabled: !vm.isLoading,
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [
+                              AutofillHints.username,
+                              AutofillHints.email,
+                            ],
+                            textInputAction: TextInputAction.next,
+                            autocorrect: false,
+                            decoration: const InputDecoration(
+                              hintText: 'nombre@aloe.ulima.edu.pe',
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Checkbox(
-                              value: _remember,
-                              visualDensity: VisualDensity.compact,
-                              onChanged: vm.isLoading
-                                  ? null
-                                  : (value) => setState(
-                                      () => _remember = value ?? true,
-                                    ),
-                            ),
-                            const Expanded(
-                              child: Text(
-                                'Recordar sesión',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.muted,
+                          const SizedBox(height: 14),
+                          const _Label('Contraseña'),
+                          TextField(
+                            key: const Key('passwordField'),
+                            controller: _password,
+                            enabled: !vm.isLoading,
+                            obscureText: _obscure,
+                            autofillHints: const [AutofillHints.password],
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            onSubmitted: (_) => _submit(),
+                            decoration: InputDecoration(
+                              hintText: 'Ingresa tu contraseña',
+                              suffixIcon: IconButton(
+                                tooltip: _obscure
+                                    ? 'Mostrar contraseña'
+                                    : 'Ocultar contraseña',
+                                onPressed: () =>
+                                    setState(() => _obscure = !_obscure),
+                                icon: Icon(
+                                  _obscure
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
                                 ),
                               ),
                             ),
-                            TextButton(
-                              style: TextButton.styleFrom(
-                                minimumSize: Size.zero,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 8,
-                                ),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Checkbox(
+                                value: _remember,
+                                visualDensity: VisualDensity.compact,
+                                onChanged: vm.isLoading
+                                    ? null
+                                    : (value) => setState(
+                                        () => _remember = value ?? true,
+                                      ),
                               ),
-                              onPressed: vm.isLoading ? null : () {},
-                              child: const Text('Recuperar acceso'),
-                            ),
-                          ],
-                        ),
-                        if (vm.errorMessage != null)
-                          _LoginError(message: vm.errorMessage!),
-                        FilledButton(
-                          key: const Key('loginButton'),
-                          onPressed: vm.isLoading ? null : _submit,
-                          child: vm.isLoading
-                              ? const SizedBox.square(
-                                  dimension: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text('Iniciar sesión'),
-                        ),
-                        const SizedBox(height: 18),
-                        const Center(
-                          child: Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(text: '¿Primera vez en UL Express? '),
-                                TextSpan(
-                                  text: 'Crear cuenta',
+                              const Expanded(
+                                child: Text(
+                                  'Recordar sesión',
                                   style: TextStyle(
-                                    color: AppColors.orange,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                    color: AppColors.muted,
                                   ),
                                 ),
-                              ],
+                              ),
+                              TextButton(
+                                style: TextButton.styleFrom(
+                                  minimumSize: Size.zero,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 8,
+                                  ),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed:
+                                    vm.isLoading || widget.onForgot == null
+                                    ? null
+                                    : () => widget.onForgot!(_email.text),
+                                child: const Text('Olvidé mi contraseña'),
+                              ),
+                            ],
+                          ),
+                          if (vm.errorMessage != null)
+                            _LoginError(message: vm.errorMessage!),
+                          if (widget.notice case final notice?)
+                            Text(
+                              notice,
+                              style: const TextStyle(color: AppColors.success),
                             ),
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppColors.muted,
+                          if (vm.unverifiedEmail case final address?)
+                            TextButton(
+                              onPressed: widget.onVerify == null || vm.isLoading
+                                  ? null
+                                  : () => widget.onVerify!(address),
+                              child: const Text('Verificar cuenta'),
+                            ),
+                          FilledButton(
+                            key: const Key('loginButton'),
+                            onPressed: vm.isLoading || vm.retrySeconds > 0
+                                ? null
+                                : _submit,
+                            child: vm.isLoading
+                                ? const SizedBox.square(
+                                    dimension: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(
+                                    vm.retrySeconds > 0
+                                        ? 'Reintenta en ${vm.retrySeconds} s'
+                                        : 'Iniciar sesión',
+                                  ),
+                          ),
+                          const SizedBox(height: 18),
+                          Center(
+                            child: TextButton(
+                              onPressed:
+                                  vm.isLoading || widget.onRegister == null
+                                  ? null
+                                  : () => widget.onRegister!(_email.text),
+                              child: const Text('Crear cuenta'),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ],

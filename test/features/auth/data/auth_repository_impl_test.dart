@@ -40,8 +40,8 @@ void main() {
       final repository = _repository(tokenStore, userStore);
 
       await repository.login(
-        email: 'repartidor@aloe.ulima.edu.pe',
-        password: 'Demo1234!',
+        email: 'fixture.courier@aloe.ulima.edu.pe',
+        password: 'FixtureOnly012',
         rememberSession: false,
       );
 
@@ -54,7 +54,7 @@ void main() {
 AuthRepositoryImpl _repository(_TokenStore tokenStore, _UserStore userStore) {
   final client = MockClient(
     (_) async => http.Response(
-      '''{"accessToken":"token","user":{"id":"user-1","fullName":"Alex Mocaico","email":"repartidor@aloe.ulima.edu.pe","roles":["COURIER"]}}''',
+      '''{"accessToken":"fixture-token","tokenType":"Bearer","expiresIn":3600,"user":{"id":"user-1","fullName":"Cuenta de Prueba","email":"fixture.courier@aloe.ulima.edu.pe","roles":["COURIER"],"courierEnabled":true}}''',
       200,
       headers: {'content-type': 'application/json'},
     ),
@@ -73,8 +73,8 @@ AuthRepositoryImpl _repository(_TokenStore tokenStore, _UserStore userStore) {
 
 AuthUser _user() => const AuthUser(
   id: 'user-1',
-  fullName: 'Alex Mocaico',
-  email: 'repartidor@aloe.ulima.edu.pe',
+  fullName: 'Cuenta de Prueba',
+  email: 'fixture.courier@aloe.ulima.edu.pe',
   roles: ['COURIER'],
 );
 

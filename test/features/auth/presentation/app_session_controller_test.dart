@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ulimaespress/features/auth/domain/models/auth_session.dart';
 import 'package:ulimaespress/features/auth/domain/repositories/auth_repository.dart';
+import 'package:ulimaespress/features/auth/domain/repositories/mode_preference.dart'
+    show ModePreference;
 import 'package:ulimaespress/features/auth/presentation/app_session_controller.dart';
 
 void main() {
@@ -22,7 +24,7 @@ void main() {
     expect(controller.state, AppSessionState.signedIn);
     expect(controller.mode, AppMode.buying);
     expect(controller.canUseCourier, isTrue);
-    expect(controller.session?.user.email, 'repartidor@aloe.ulima.edu.pe');
+    expect(controller.session?.user.email, 'fixture.courier@aloe.ulima.edu.pe');
   });
 
   test(
@@ -47,14 +49,40 @@ void main() {
     final controller = AppSessionController(repository);
     await controller.restore();
 
-    controller.setMode(AppMode.courier);
+    await controller.setMode(AppMode.courier);
     expect(controller.mode, AppMode.courier);
     expect(repository.clearCount, 0);
 
-    controller.setMode(AppMode.buying);
+    await controller.setMode(AppMode.buying);
     expect(controller.mode, AppMode.buying);
     expect(repository.clearCount, 0);
   });
+
+  test(
+    'recuerda el modo por cuenta y respeta los permisos al restaurarlo',
+    () async {
+      final preference = _ModePreference();
+      final repository = _AuthRepository(restored: _session());
+      final controller = AppSessionController(
+        repository,
+        modePreference: preference,
+      );
+      await controller.restore();
+      await controller.setMode(AppMode.courier);
+      expect(preference.values, {'user-1': AppMode.courier});
+
+      final restored = AppSessionController(
+        repository,
+        modePreference: preference,
+      );
+      await restored.restore();
+      expect(restored.mode, AppMode.courier);
+      await restored.accept(_session(id: 'user-2'));
+      expect(restored.mode, AppMode.buying);
+      await restored.accept(_session(roles: const ['STUDENT']));
+      expect(restored.mode, AppMode.buying);
+    },
+  );
 
   test('401 limpia la sesión y muestra el aviso de expiración', () async {
     final repository = _AuthRepository(restored: _session());
@@ -95,17 +123,35 @@ void main() {
   });
 }
 
-AuthSession _session({List<String> roles = const ['COURIER']}) => AuthSession(
+AuthSession _session({
+  String id = 'user-1',
+  List<String> roles = const ['COURIER'],
+}) => AuthSession(
   accessToken: 'token',
   user: AuthUser(
-    id: 'user-1',
-    fullName: 'Alex Mocaico',
-    email: 'repartidor@aloe.ulima.edu.pe',
+    id: id,
+    fullName: 'Cuenta de Prueba',
+    email: 'fixture.courier@aloe.ulima.edu.pe',
     roles: roles,
   ),
 );
 
+class _ModePreference implements ModePreference {
+  final values = <String, AppMode>{};
+
+  @override
+  Future<AppMode?> read(String userId) async => values[userId];
+
+  @override
+  Future<void> save(String userId, AppMode mode) async => values[userId] = mode;
+}
+
 class _AuthRepository implements AuthRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  Future<void> logout() => clearSession();
   _AuthRepository({this.restored});
   final AuthSession? restored;
   int clearCount = 0;

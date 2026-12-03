@@ -10,9 +10,13 @@ class AuthUser {
     required this.fullName,
     required this.email,
     required this.roles,
+    this.photoUrl,
+    this.courierEnabled,
   });
   final String id;
   final String fullName;
   final String email;
   final List<String> roles;
+  final String? photoUrl;
+  final bool? courierEnabled;
 }

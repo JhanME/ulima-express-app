@@ -9,8 +9,8 @@ void main() {
   test('login exitoso termina en success', () async {
     final viewModel = LoginViewModel(_AuthRepository());
     final result = await viewModel.login(
-      email: 'repartidor@aloe.ulima.edu.pe',
-      password: 'Demo1234!',
+      email: 'fixture.courier@aloe.ulima.edu.pe',
+      password: 'FixtureOnly012',
     );
     expect(result, isTrue);
     expect(viewModel.state, ViewState.success);
@@ -19,8 +19,8 @@ void main() {
   test('401 presenta un mensaje de credenciales', () async {
     final viewModel = LoginViewModel(_AuthRepository(shouldFail: true));
     final result = await viewModel.login(
-      email: 'repartidor@aloe.ulima.edu.pe',
-      password: 'Demo1234!',
+      email: 'fixture.courier@aloe.ulima.edu.pe',
+      password: 'FixtureOnly012',
     );
     expect(result, isFalse);
     expect(viewModel.state, ViewState.error);
@@ -36,8 +36,8 @@ void main() {
     );
 
     final result = await viewModel.login(
-      email: 'estudiante@aloe.ulima.edu.pe',
-      password: 'Demo1234!',
+      email: 'fixture.student@aloe.ulima.edu.pe',
+      password: 'FixtureOnly012',
     );
 
     expect(result, isTrue);
@@ -47,6 +47,8 @@ void main() {
 }
 
 class _AuthRepository implements AuthRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
   _AuthRepository({this.shouldFail = false, this.roles = const ['COURIER']});
   final bool shouldFail;
   final List<String> roles;
@@ -65,7 +67,7 @@ class _AuthRepository implements AuthRepository {
       accessToken: 'token',
       user: AuthUser(
         id: 'user-1',
-        fullName: 'Alex Mocaico',
+        fullName: 'Cuenta de Prueba',
         email: email,
         roles: roles,
       ),

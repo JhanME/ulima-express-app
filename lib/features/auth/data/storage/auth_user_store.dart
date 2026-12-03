@@ -30,6 +30,8 @@ class SecureAuthUserStore implements AuthUserStore {
         fullName: json['fullName'] as String,
         email: json['email'] as String,
         roles: (json['roles'] as List<dynamic>).cast<String>(),
+        photoUrl: json['photoUrl'] as String?,
+        courierEnabled: json['courierEnabled'] as bool?,
       );
       _memoryUser = user;
       return user;
@@ -54,6 +56,8 @@ class SecureAuthUserStore implements AuthUserStore {
         'fullName': user.fullName,
         'email': user.email,
         'roles': user.roles,
+        'photoUrl': user.photoUrl,
+        'courierEnabled': user.courierEnabled,
       }),
     );
   }

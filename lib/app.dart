@@ -5,9 +5,10 @@ import 'package:provider/provider.dart';
 
 import 'core/theme/app_theme.dart';
 import 'features/auth/domain/repositories/auth_repository.dart';
+import 'features/auth/domain/repositories/mode_preference.dart'
+    show ModePreference;
 import 'features/auth/presentation/app_session_controller.dart';
-import 'features/auth/presentation/login_page.dart';
-import 'features/auth/presentation/login_view_model.dart';
+import 'features/auth/presentation/auth_access_page.dart';
 import 'features/buyer/presentation/buyer_home_page.dart';
 import 'features/buyer/presentation/purchase_view_model.dart';
 import 'features/buyer/domain/purchase_repository.dart';
@@ -25,6 +26,7 @@ class UlExpressApp extends StatelessWidget {
     required this.courierRepository,
     required this.deliveryRepository,
     required this.purchaseRepository,
+    required this.modePreference,
     super.key,
   });
 
@@ -32,6 +34,7 @@ class UlExpressApp extends StatelessWidget {
   final CourierRepository courierRepository;
   final DeliveryRepository deliveryRepository;
   final PurchaseRepository purchaseRepository;
+  final ModePreference modePreference;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +43,10 @@ class UlExpressApp extends StatelessWidget {
         Provider<AuthRepository>.value(value: authRepository),
         Provider<CourierRepository>.value(value: courierRepository),
         ChangeNotifierProvider(
-          create: (_) => AppSessionController(authRepository)..restore(),
+          create: (_) => AppSessionController(
+            authRepository,
+            modePreference: modePreference,
+          )..restore(),
         ),
       ],
       child: MaterialApp(
@@ -50,13 +56,11 @@ class UlExpressApp extends StatelessWidget {
         home: Consumer<AppSessionController>(
           builder: (context, controller, _) => switch (controller.state) {
             AppSessionState.checking => const _SessionLoadingPage(),
-            AppSessionState.signedOut => ChangeNotifierProvider(
-              create: (_) => LoginViewModel(
-                authRepository,
-                initialError: controller.notice,
-                onAuthenticated: controller.accept,
-              ),
-              child: const LoginPage(),
+            AppSessionState.signedOut => AuthAccessPage(
+              repository: authRepository,
+              initialError: controller.notice,
+              onAuthenticated: (session) =>
+                  unawaited(controller.accept(session)),
             ),
             AppSessionState.signedIn => _AuthenticatedShell(
               controller: controller,
@@ -120,7 +124,7 @@ class _AuthenticatedShellState extends State<_AuthenticatedShell> {
   }
 
   void _setMode(AppMode mode) {
-    widget.controller.setMode(mode);
+    unawaited(widget.controller.setMode(mode));
     if (mode == AppMode.courier) unawaited(_loadCourierData());
     if (mode == AppMode.buying && _showTracking) {
       setState(() => _showTracking = false);
