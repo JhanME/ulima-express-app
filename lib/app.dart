@@ -258,6 +258,26 @@ class _SessionLoadingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Scaffold(
-    body: Center(child: CircularProgressIndicator(key: Key('sessionLoading'))),
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image(
+            image: AssetImage('assets/images/icono_ulimaexpress'),
+            width: 144,
+            height: 144,
+            semanticLabel: 'UL Express',
+          ),
+          SizedBox(height: 20),
+          SizedBox.square(
+            dimension: 22,
+            child: CircularProgressIndicator(
+              key: Key('sessionLoading'),
+              strokeWidth: 2,
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 }

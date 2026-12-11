@@ -52,8 +52,11 @@ class DeliveryOffer {
     required this.compensation,
     required this.status,
     required this.expiresAt,
+    this.deliveryId,
+    this.roundNumber,
   });
 
+  /// offerId: each round of the same order has its own.
   final String id;
   final String orderId;
   final DeliveryPlace pickup;
@@ -63,6 +66,13 @@ class DeliveryOffer {
   final Money compensation;
   final OfferStatus status;
   final DateTime expiresAt;
+
+  /// Same in every round of the order. Optional in the API.
+  final String? deliveryId;
+
+  /// 1, 2, … when the backend re-offers an order nobody accepted. Null in
+  /// responses that do not include it.
+  final int? roundNumber;
 }
 
 class Delivery {
@@ -103,11 +113,18 @@ class TrackingEvent {
     required this.status,
     required this.occurredAt,
     required this.label,
+    this.actorLabel,
   });
 
   final DeliveryStatus status;
+
+  /// Server time of the change (UTC); shown in the phone's local time.
   final DateTime occurredAt;
   final String label;
+
+  /// Who made the change, as the backend describes it. Null in older
+  /// responses that do not include it.
+  final String? actorLabel;
 }
 
 class DeliveryTracking {
@@ -116,12 +133,14 @@ class DeliveryTracking {
     required this.status,
     required this.events,
     this.estimatedArrivalAt,
+    this.serviceInstance,
   });
 
   final String deliveryId;
   final DeliveryStatus status;
   final DateTime? estimatedArrivalAt;
   final List<TrackingEvent> events;
+  final String? serviceInstance;
 }
 
 class DeliveryActionResult {

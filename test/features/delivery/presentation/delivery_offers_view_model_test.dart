@@ -8,21 +8,117 @@ import 'package:ulimaespress/features/delivery/domain/repositories/delivery_repo
 import 'package:ulimaespress/features/delivery/presentation/delivery_offers_view_model.dart';
 
 void main() {
-  test('oculta ofertas expiradas y ofertas que no están pendientes', () async {
-    final now = DateTime.utc(2026, 12, 2);
-    final vm = DeliveryOffersViewModel(
-      _Repository(
-        offers: [
-          _offer(expiresAt: now.subtract(const Duration(seconds: 1))),
-          _offer(status: OfferStatus.accepted),
-          _offer(),
-        ],
-      ),
-      now: () => now,
+  test(
+    'oculta ofertas no pendientes y vencidas hace más de la gracia',
+    () async {
+      final now = DateTime.utc(2026, 12, 2);
+      final vm = DeliveryOffersViewModel(
+        _Repository(
+          offers: [
+            _offer(
+              id: 'old',
+              expiresAt: now.subtract(const Duration(seconds: 10)),
+            ),
+            _offer(
+              id: 'just',
+              expiresAt: now.subtract(const Duration(seconds: 1)),
+            ),
+            _offer(id: 'taken', status: OfferStatus.accepted),
+            _offer(id: 'valid', expiresAt: now.add(const Duration(minutes: 1))),
+          ],
+        ),
+        now: () => now,
+      );
+      addTearDown(vm.dispose);
+      await vm.load();
+      expect(vm.offers.map((offer) => offer.id), ['just', 'valid']);
+      expect(vm.isExpired(vm.offerById('just')!), isTrue);
+      expect(vm.isExpired(vm.offerById('valid')!), isFalse);
+    },
+  );
+
+  test('ESC-REP-USAB-01: la cuenta sale de expiresAt y no se reinicia al '
+      'actualizar', () async {
+    var now = DateTime.utc(2026, 12, 2, 12);
+    final expiresAt = now.add(const Duration(seconds: 90));
+    final repository = _Repository(
+      offers: [_offer(id: 'offer-1', expiresAt: expiresAt)],
     );
+    final vm = DeliveryOffersViewModel(repository, now: () => now);
+    addTearDown(vm.dispose);
+
+    await vm.load();
+    expect(vm.remaining(vm.offers.single), const Duration(seconds: 90));
+
+    now = now.add(const Duration(seconds: 30));
+    await vm.load();
+    expect(repository.loadCalls, 2);
+    expect(vm.remaining(vm.offers.single), const Duration(seconds: 60));
+  });
+
+  test('ESC-REP-USAB-01: si el backend retira la oferta vencida, sigue '
+      'visible unos segundos como vencida', () async {
+    var now = DateTime.utc(2026, 12, 2, 12);
+    final repository = _Repository(
+      offers: [
+        _offer(id: 'offer-1', expiresAt: now.add(const Duration(seconds: 2))),
+      ],
+    );
+    final vm = DeliveryOffersViewModel(repository, now: () => now);
     addTearDown(vm.dispose);
     await vm.load();
-    expect(vm.offers, hasLength(1));
+
+    now = now.add(const Duration(seconds: 3));
+    repository.offers = const [];
+    await vm.load();
+    expect(vm.offers.single.id, 'offer-1');
+    expect(vm.isExpired(vm.offers.single), isTrue);
+
+    now = now.add(DeliveryOffersViewModel.expiredGrace);
+    expect(vm.offers, isEmpty);
+  });
+
+  test('ESC-REP-USAB-01: una oferta vencida no envía la aceptación', () async {
+    var now = DateTime.utc(2026, 12, 2, 12);
+    final repository = _Repository(
+      offers: [
+        _offer(id: 'offer-1', expiresAt: now.add(const Duration(seconds: 5))),
+      ],
+    );
+    final vm = DeliveryOffersViewModel(repository, now: () => now);
+    addTearDown(vm.dispose);
+    await vm.load();
+
+    now = now.add(const Duration(seconds: 5));
+    expect(await vm.accept('offer-1'), isNull);
+    expect(repository.acceptCalls, 0);
+    expect(vm.message, contains('Oferta vencida'));
+    expect(vm.activeDelivery, isNull);
+  });
+
+  test('ESC-REP-USAB-01: 409 OFFER_EXPIRED durante la solicitud muestra la '
+      'oferta vencida y no asigna', () async {
+    final now = DateTime.utc(2026, 12, 2, 12);
+    final repository = _Repository(
+      offers: [
+        _offer(id: 'offer-1', expiresAt: now.add(const Duration(seconds: 1))),
+      ],
+      acceptError: const ApiException(
+        message: 'La oportunidad de entrega expiro.',
+        statusCode: 409,
+        code: 'OFFER_EXPIRED',
+      ),
+    );
+    final vm = DeliveryOffersViewModel(repository, now: () => now);
+    addTearDown(vm.dispose);
+    await vm.load();
+
+    expect(await vm.accept('offer-1'), isNull);
+    expect(repository.acceptCalls, 1);
+    expect(vm.activeDelivery, isNull);
+    expect(vm.errorMessage, isNull);
+    expect(vm.message, contains('Oferta vencida'));
+    expect(vm.isExpired(vm.offerById('offer-1')!), isTrue);
   });
 
   testWidgets('detiene el polling al destruir el ViewModel', (tester) async {
@@ -110,18 +206,82 @@ void main() {
     },
   );
 
-  test('timeout muestra un mensaje recuperable', () async {
+  test('timeout en la primera carga muestra reconexión, no error', () async {
     final viewModel = DeliveryOffersViewModel(
       _Repository(
         loadError: const ApiException(message: 'timeout', code: 'TIMEOUT'),
       ),
     );
+    addTearDown(viewModel.dispose);
 
     await viewModel.load();
 
-    expect(viewModel.state, ViewState.error);
-    expect(viewModel.errorMessage, contains('tardó demasiado'));
+    expect(viewModel.state, ViewState.loading);
+    expect(viewModel.reconnecting, isTrue);
+    expect(viewModel.errorMessage, isNull);
   });
+
+  testWidgets('502 del polling conserva ofertas y reintenta solo', (
+    tester,
+  ) async {
+    final repository = _Repository(offers: [_offer()]);
+    final vm = DeliveryOffersViewModel(repository);
+    vm.startPolling();
+    await tester.pump();
+    expect(vm.offers, hasLength(1));
+
+    repository.loadError = const ApiException(
+      message: 'gateway',
+      statusCode: 502,
+      code: ApiException.gatewayUnavailable,
+    );
+    await tester.pump(const Duration(seconds: 10));
+    expect(repository.loadCalls, 2);
+    expect(vm.reconnecting, isTrue);
+    expect(vm.state, ViewState.success);
+    expect(vm.offers, hasLength(1));
+    expect(vm.errorMessage, isNull);
+
+    repository.loadError = null;
+    await tester.pump(const Duration(seconds: 3));
+    expect(repository.loadCalls, 3);
+    expect(vm.reconnecting, isFalse);
+    expect(vm.offers, hasLength(1));
+
+    vm.dispose();
+    await tester.pump(const Duration(seconds: 30));
+    expect(repository.loadCalls, 3);
+  });
+
+  test(
+    'aceptar tras un fallo transitorio reutiliza la Idempotency-Key',
+    () async {
+      var keys = 0;
+      final repository = _Repository(
+        offers: [_offer()],
+        acceptError: const ApiException(
+          message: 'gateway',
+          statusCode: 504,
+          code: ApiException.gatewayUnavailable,
+        ),
+      );
+      final viewModel = DeliveryOffersViewModel(
+        repository,
+        idempotencyKeyFactory: () => 'key-${++keys}',
+      );
+      addTearDown(viewModel.dispose);
+      await viewModel.load();
+
+      expect(await viewModel.accept('offer-1'), isNull);
+      expect(viewModel.errorMessage, contains('reconectando'));
+      expect(repository.receivedIdempotencyKey, 'key-1');
+
+      repository.acceptError = null;
+      expect(await viewModel.accept('offer-1'), isNotNull);
+      expect(repository.receivedIdempotencyKey, 'key-1');
+      expect(keys, 1);
+    },
+  );
 
   test('429 muestra límite de solicitudes', () async {
     final viewModel = DeliveryOffersViewModel(
@@ -167,10 +327,11 @@ void main() {
 }
 
 DeliveryOffer _offer({
+  String id = 'offer-1',
   DateTime? expiresAt,
   OfferStatus status = OfferStatus.pending,
 }) => DeliveryOffer(
-  id: 'offer-1',
+  id: id,
   orderId: 'order-1',
   pickup: _place('Cafetería Central'),
   dropoff: _place('Aula V-305'),
@@ -207,9 +368,9 @@ class _Repository implements DeliveryRepository {
     this.acceptCompleter,
   });
 
-  final List<DeliveryOffer> offers;
-  final ApiException? loadError;
-  final ApiException? acceptError;
+  List<DeliveryOffer> offers;
+  ApiException? loadError;
+  ApiException? acceptError;
   final Completer<Delivery>? acceptCompleter;
   String? receivedIdempotencyKey;
   int acceptCalls = 0;

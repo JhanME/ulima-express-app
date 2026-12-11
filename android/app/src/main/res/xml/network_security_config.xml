@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  TEMPORAL: el gateway de EC2 todavía se sirve por HTTP sin TLS. Se permite
+  tráfico en claro solo para estos hosts; el resto exige HTTPS. Quitar
+  18.220.121.36 (y este archivo, si queda vacío) cuando el gateway tenga
+  dominio y HTTPS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Gateway de producción en EC2 (temporal hasta tener HTTPS). -->
+        <domain includeSubdomains="false">18.220.121.36</domain>
+        <!-- Máquina de desarrollo vista desde el emulador de Android. -->
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

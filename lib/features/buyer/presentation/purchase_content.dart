@@ -1,8 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/presentation/short_id.dart';
 import '../../../core/presentation/view_state.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../delivery/presentation/service_instance_badge.dart';
 import '../domain/purchase.dart';
+import 'catalog_photo.dart';
 import 'purchase_view_model.dart';
 
 class PurchaseContent extends StatelessWidget {
@@ -33,11 +37,25 @@ class PurchaseContent extends StatelessWidget {
             const _Heading('Mis pedidos'),
             if (vm.history.isEmpty) const Text('Todavía no tienes pedidos.'),
             for (final order in vm.history)
-              ListTile(
-                title: Text(order.id),
-                subtitle: Text(order.status),
-                trailing: Text(_money(order.total)),
-                onTap: vm.busy ? null : () => vm.showOrder(order.id),
+              Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.receipt_long_outlined,
+                    color: AppColors.orange,
+                  ),
+                  title: Text(
+                    'Pedido ${shortId(order.id)}',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(orderStatusLabel(order.status)),
+                  trailing: Text(
+                    _money(order.total),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: vm.busy ? null : () => vm.showOrder(order.id),
+                ),
               ),
           ],
           BuyerScreen.order => _order(context, vm, vm.order!),
@@ -57,14 +75,29 @@ class PurchaseContent extends StatelessWidget {
       ),
     for (final cafeteria in vm.cafeterias)
       Card(
-        child: ListTile(
-          leading: const Icon(Icons.storefront_outlined),
-          title: Text(cafeteria.name),
-          subtitle: Text(
-            '${cafeteria.building} · ${cafeteria.open ? 'Abierta' : 'Cerrada'}',
-          ),
-          trailing: const Icon(Icons.chevron_right),
+        clipBehavior: Clip.antiAlias,
+        margin: const EdgeInsets.only(bottom: 12),
+        child: InkWell(
           onTap: vm.busy ? null : () => vm.showCatalog(cafeteria.id),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AspectRatio(
+                aspectRatio: 2.3,
+                child: CatalogPhoto.cafeteria(cafeteria.id),
+              ),
+              ListTile(
+                title: Text(
+                  cafeteria.name,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  '${cafeteria.building} · ${cafeteria.open ? 'Abierta' : 'Cerrada'}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
         ),
       ),
   ];
@@ -85,11 +118,45 @@ class PurchaseContent extends StatelessWidget {
         for (final product in catalog.products.where(
           (product) => product.categoryId == category.id,
         ))
-          ListTile(
-            title: Text(product.name),
-            subtitle: product.sellable ? null : const Text('No disponible'),
-            trailing: Text(_money(product.price)),
-            onTap: vm.busy ? null : () => vm.showProduct(product.id),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            margin: const EdgeInsets.only(bottom: 10),
+            child: InkWell(
+              onTap: vm.busy ? null : () => vm.showProduct(product.id),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Row(
+                  children: [
+                    _PhotoThumbnail(child: _productPhoto(product)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            product.name,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          Text(
+                            product.description,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            product.sellable
+                                ? _money(product.price)
+                                : 'No disponible',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+            ),
           ),
       ],
   ];
@@ -100,9 +167,19 @@ class PurchaseContent extends StatelessWidget {
       icon: const Icon(Icons.arrow_back),
       label: const Text('Volver al catálogo'),
     ),
+    ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: AspectRatio(aspectRatio: 1.65, child: _productPhoto(product)),
+    ),
+    const SizedBox(height: 6),
     _Heading(product.name),
-    Text(product.description),
-    Text(_money(product.price)),
+    Text(product.description, style: const TextStyle(color: AppColors.muted)),
+    const SizedBox(height: 8),
+    Text(
+      _money(product.price),
+      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+    ),
+    const SizedBox(height: 16),
     FilledButton(
       onPressed:
           vm.busy || !product.sellable || vm.catalog?.cafeteria.open != true
@@ -123,6 +200,15 @@ class PurchaseContent extends StatelessWidget {
     else ...[
       for (final item in cart.items)
         ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: _PhotoThumbnail(
+            size: 48,
+            child: CatalogPhoto.product(
+              item.productId,
+              name: item.name,
+              unavailable: !item.sellable,
+            ),
+          ),
           title: Text(item.name),
           subtitle: Text(item.sellable ? _money(item.total) : 'No disponible'),
           trailing: Row(
@@ -192,20 +278,30 @@ class PurchaseContent extends StatelessWidget {
     PurchaseViewModel vm,
     Order order,
   ) => [
-    const _Heading('Detalle del pedido'),
-    SelectableText(order.id),
-    Text(order.status, key: const Key('buyerOrderStatus')),
-    Text('Total · ${_money(order.total)}'),
-    if (order.status == 'PENDIENTE_PAGO' && kDebugMode) ...[
+    Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Pedido ${shortId(order.id)}',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          _OrderStatusChip(order.status),
+        ],
+      ),
+    ),
+    Text(
+      'Total · ${_money(order.total)}',
+      style: const TextStyle(color: AppColors.muted),
+    ),
+    const SizedBox(height: 8),
+    if (order.status == 'PENDIENTE_PAGO' && kDebugMode)
       FilledButton(
-        onPressed: vm.busy ? null : vm.pay,
-        child: const Text('Pagar (prueba)'),
+        onPressed: vm.busy ? null : vm.openPayment,
+        child: const Text('Continuar al pago'),
       ),
-      TextButton(
-        onPressed: vm.busy ? null : () => vm.pay(decline: true),
-        child: const Text('Simular pago rechazado'),
-      ),
-    ],
     if (vm.buyerOtp case final otp?)
       Card(
         child: ListTile(
@@ -215,6 +311,10 @@ class PurchaseContent extends StatelessWidget {
       ),
     if (vm.tracking case final tracking?) ...[
       const _Heading('Seguimiento de la entrega'),
+      ServiceInstanceBadge(
+        instance: tracking.serviceInstance,
+        reconnecting: vm.trackingReconnecting,
+      ),
       for (final event in tracking.events)
         ListTile(
           leading: const Icon(Icons.check_circle_outline),
@@ -259,6 +359,26 @@ class PurchaseContent extends StatelessWidget {
   }
 }
 
+CatalogPhoto _productPhoto(Product product) => CatalogPhoto.product(
+  product.id,
+  name: product.name,
+  imageUrl: product.imageUrl,
+  unavailable: !product.sellable,
+);
+
+class _PhotoThumbnail extends StatelessWidget {
+  const _PhotoThumbnail({required this.child, this.size = 76});
+
+  final Widget child;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: ClipRRect(borderRadius: BorderRadius.circular(12), child: child),
+  );
+}
+
 class _Heading extends StatelessWidget {
   const _Heading(this.label);
   final String label;
@@ -267,6 +387,41 @@ class _Heading extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
     child: Text(label, style: Theme.of(context).textTheme.titleLarge),
+  );
+}
+
+/// Readable label for the order status codes the backend sends.
+String orderStatusLabel(String status) => switch (status) {
+  'PENDIENTE_PAGO' => 'Pendiente de pago',
+  'PAGADO' => 'Pagado',
+  'EN_PREPARACION' => 'En preparación',
+  'LISTO_PARA_RECOJO' => 'Listo para recoger',
+  'LISTO_PARA_REPARTO' => 'Listo para reparto',
+  'COMPLETADO' => 'Completado',
+  'CANCELADO' => 'Cancelado',
+  _ => status.replaceAll('_', ' '),
+};
+
+class _OrderStatusChip extends StatelessWidget {
+  const _OrderStatusChip(this.status);
+  final String status;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: AppColors.orangeSoft,
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Text(
+      orderStatusLabel(status),
+      key: const Key('buyerOrderStatus'),
+      style: const TextStyle(
+        color: AppColors.orangeDark,
+        fontWeight: FontWeight.w700,
+        fontSize: 12,
+      ),
+    ),
   );
 }
 

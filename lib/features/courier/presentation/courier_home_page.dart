@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/presentation/short_id.dart';
 import '../../../core/presentation/view_state.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/domain/models/auth_session.dart';
@@ -79,8 +80,17 @@ class _CourierHomePageState extends State<CourierHomePage> {
     DeliveryOffersViewModel offersVm,
   ) {
     if (vm.state == ViewState.loading || vm.state == ViewState.initial) {
-      return const Center(
-        child: CircularProgressIndicator(key: Key('courierLoading')),
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(key: Key('courierLoading')),
+            if (vm.reconnecting) ...[
+              const SizedBox(height: 16),
+              const Text('Reconectando…'),
+            ],
+          ],
+        ),
       );
     }
     if (vm.state == ViewState.error || vm.profile == null) {
@@ -97,6 +107,10 @@ class _CourierHomePageState extends State<CourierHomePage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
+          if (vm.reconnecting || offersVm.reconnecting) ...[
+            const _ReconnectingBanner(),
+            const SizedBox(height: 12),
+          ],
           _RoleHeader(profile: profile),
           const SizedBox(height: 20),
           _AvailabilityCard(
@@ -162,6 +176,22 @@ class _CourierHomePageState extends State<CourierHomePage> {
   }
 }
 
+class _ReconnectingBanner extends StatelessWidget {
+  const _ReconnectingBanner();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: const ListTile(
+      key: Key('courierReconnecting'),
+      tileColor: AppColors.canvas,
+      leading: Icon(Icons.sync, color: AppColors.muted),
+      title: Text('Reconectando…'),
+      subtitle: Text('Mantenemos tus datos mientras el servicio vuelve.'),
+    ),
+  );
+}
+
 class _OffersSection extends StatelessWidget {
   const _OffersSection({required this.viewModel, required this.onOpenDelivery});
 
@@ -199,12 +229,30 @@ class _OffersSection extends StatelessWidget {
           ),
         );
       case ViewState.success:
+        // Offers leave the list after their grace period; the list can end
+        // up empty without a reload.
+        if (viewModel.offers.isEmpty) {
+          children.add(
+            const _OfferNotice(
+              message: 'No hay ofertas disponibles en este momento.',
+            ),
+          );
+        }
         children.addAll(
           viewModel.offers.map(
             (offer) => DeliveryOfferCard(
               offer: offer,
+              remaining: viewModel.remaining(offer),
+              expired: viewModel.isExpired(offer),
               isProcessing: viewModel.isProcessing(offer.id),
               onAccept: () async {
+                // Tap 1: Aceptar. Tap 2: Confirmar in the dialog.
+                final confirmed = await confirmOfferAcceptance(
+                  context,
+                  viewModel,
+                  offer.id,
+                );
+                if (!confirmed || !context.mounted) return;
                 final delivery = await viewModel.accept(offer.id);
                 if (delivery != null && context.mounted) onOpenDelivery();
               },
@@ -256,7 +304,7 @@ class _ActiveDelivery extends StatelessWidget {
         foregroundColor: AppColors.orange,
         child: Icon(Icons.pedal_bike_rounded),
       ),
-      title: Text('Entrega ${delivery.orderId}'),
+      title: Text('Pedido ${shortId(delivery.orderId)}'),
       subtitle: Text('${delivery.pickup.label} → ${delivery.dropoff.label}'),
       trailing: const Icon(Icons.chevron_right),
     ),
@@ -310,17 +358,17 @@ class _AvailabilityCard extends StatelessWidget {
         : available
         ? 'DISPONIBLE'
         : 'NO DISPONIBLE';
-    final accent = available ? AppColors.success : AppColors.muted;
+    final accent = available ? AppColors.orange : AppColors.muted;
     return Semantics(
       button: true,
       toggled: available,
       label: 'Disponibilidad del repartidor: $status',
       child: Material(
-        color: available ? AppColors.successSoft : const Color(0xFFFAFAFA),
+        color: available ? AppColors.orangeSoft : AppColors.canvas,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(
-            color: available ? const Color(0xFFA9D7B8) : AppColors.line,
+            color: available ? AppColors.orangeBorder : AppColors.line,
           ),
         ),
         child: InkWell(
@@ -464,7 +512,7 @@ class _EmptyDelivery extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFCFCFD4)),
+      border: Border.all(color: AppColors.line),
     ),
     child: const Column(
       children: [

@@ -52,10 +52,14 @@ class DeliveryOfferDto {
     required this.compensation,
     required this.status,
     required this.expiresAt,
+    this.deliveryId,
+    this.roundNumber,
   });
 
   final String id;
   final String orderId;
+  final String? deliveryId;
+  final int? roundNumber;
   final PlaceDto pickup;
   final PlaceDto dropoff;
   final int distanceMeters;
@@ -77,11 +81,26 @@ class DeliveryOfferDto {
         ),
         status: json['status'] as String,
         expiresAt: DateTime.parse(json['expiresAt'] as String),
+        deliveryId: json['deliveryId'] is String
+            ? json['deliveryId'] as String
+            : null,
+        roundNumber: _roundNumber(json['roundNumber']),
       );
+
+  /// Optional: older responses omit it. Only a positive whole number counts.
+  static int? _roundNumber(Object? value) {
+    if (value is int) return value > 0 ? value : null;
+    if (value is double && value == value.roundToDouble() && value > 0) {
+      return value.toInt();
+    }
+    return null;
+  }
 
   DeliveryOffer toDomain() => DeliveryOffer(
     id: id,
     orderId: orderId,
+    deliveryId: deliveryId,
+    roundNumber: roundNumber,
     pickup: pickup.toDomain(),
     dropoff: dropoff.toDomain(),
     distanceMeters: distanceMeters,
@@ -161,28 +180,33 @@ class TrackingResponseDto {
     required this.status,
     required this.events,
     this.estimatedArrivalAt,
+    this.serviceInstance,
   });
 
   final String deliveryId;
   final String status;
   final DateTime? estimatedArrivalAt;
   final List<TrackingEventDto> events;
+  final String? serviceInstance;
 
-  factory TrackingResponseDto.fromJson(Map<String, dynamic> json) =>
-      TrackingResponseDto(
-        deliveryId: json['deliveryId'] as String,
-        status: json['status'] as String,
-        estimatedArrivalAt: _nullableDate(json['estimatedArrivalAt']),
-        events: (json['events'] as List<dynamic>)
-            .map(
-              (event) =>
-                  TrackingEventDto.fromJson(event as Map<String, dynamic>),
-            )
-            .toList(growable: false),
-      );
+  factory TrackingResponseDto.fromJson(
+    Map<String, dynamic> json, {
+    String? serviceInstance,
+  }) => TrackingResponseDto(
+    serviceInstance: serviceInstance,
+    deliveryId: json['deliveryId'] as String,
+    status: json['status'] as String,
+    estimatedArrivalAt: _nullableDate(json['estimatedArrivalAt']),
+    events: (json['events'] as List<dynamic>)
+        .map(
+          (event) => TrackingEventDto.fromJson(event as Map<String, dynamic>),
+        )
+        .toList(growable: false),
+  );
 
   DeliveryTracking toDomain() => DeliveryTracking(
     deliveryId: deliveryId,
+    serviceInstance: serviceInstance,
     status: _deliveryStatus(status),
     estimatedArrivalAt: estimatedArrivalAt,
     events: events.map((event) => event.toDomain()).toList(growable: false),
@@ -194,23 +218,33 @@ class TrackingEventDto {
     required this.status,
     required this.occurredAt,
     required this.label,
+    this.actorLabel,
   });
 
   final String status;
   final DateTime occurredAt;
   final String label;
+  final String? actorLabel;
 
-  factory TrackingEventDto.fromJson(Map<String, dynamic> json) =>
-      TrackingEventDto(
-        status: json['status'] as String,
-        occurredAt: DateTime.parse(json['occurredAt'] as String),
-        label: json['label'] as String,
-      );
+  factory TrackingEventDto.fromJson(Map<String, dynamic> json) {
+    // Optional field: older backends omit it. Anything that is not a
+    // non-empty string is treated as missing.
+    final actor = json['actorLabel'];
+    return TrackingEventDto(
+      status: json['status'] as String,
+      occurredAt: DateTime.parse(json['occurredAt'] as String),
+      label: json['label'] as String,
+      actorLabel: actor is String && actor.trim().isNotEmpty
+          ? actor.trim()
+          : null,
+    );
+  }
 
   TrackingEvent toDomain() => TrackingEvent(
     status: _deliveryStatus(status),
     occurredAt: occurredAt,
     label: label,
+    actorLabel: actorLabel,
   );
 }
 

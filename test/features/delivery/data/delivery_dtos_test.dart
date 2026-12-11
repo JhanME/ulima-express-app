@@ -23,6 +23,85 @@ void main() {
     expect(delivery.status, DeliveryStatus.assigned);
     expect(delivery.courierId, 'courier-001');
   });
+
+  test('ESC-REP-TRAZ-01: el evento incluye actor y hora del servidor', () {
+    final tracking = TrackingResponseDto.fromJson({
+      'deliveryId': 'delivery-001',
+      'status': 'EN_CAMINO',
+      'events': [
+        {
+          'status': 'EN_CAMINO',
+          'occurredAt': '2026-12-10T21:05:00Z',
+          'label': 'Traslado iniciado',
+          'actorLabel': 'Tú (repartidor)',
+        },
+      ],
+    }).toDomain();
+
+    final event = tracking.events.single;
+    expect(event.status, DeliveryStatus.inTransit);
+    expect(event.actorLabel, 'Tú (repartidor)');
+    expect(event.occurredAt, DateTime.utc(2026, 12, 10, 21, 5));
+  });
+
+  test('ESC-REP-TRAZ-01: respuestas antiguas sin actorLabel siguen siendo '
+      'válidas', () {
+    final tracking = TrackingResponseDto.fromJson({
+      'deliveryId': 'delivery-001',
+      'status': 'RECOGIDO',
+      'events': [
+        {
+          'status': 'ASIGNADO',
+          'occurredAt': '2026-12-10T20:00:00Z',
+          'label': 'Repartidor asignado',
+        },
+        {
+          'status': 'RECOGIDO',
+          'occurredAt': '2026-12-10T20:30:00Z',
+          'label': 'Pedido recogido',
+          'actorLabel': null,
+        },
+        {
+          'status': 'RECOGIDO',
+          'occurredAt': '2026-12-10T20:31:00Z',
+          'label': 'Pedido recogido',
+          'actorLabel': '  ',
+        },
+      ],
+    }).toDomain();
+
+    expect(
+      tracking.events.map((event) => event.actorLabel),
+      everyElement(isNull),
+    );
+  });
+
+  test('rondas: lee roundNumber y deliveryId opcionales', () {
+    final offer = DeliveryOfferDto.fromJson({
+      ..._offerJson(),
+      'id': 'offer-r2',
+      'deliveryId': 'delivery-001',
+      'roundNumber': 2,
+    }).toDomain();
+
+    expect(offer.id, 'offer-r2');
+    expect(offer.roundNumber, 2);
+    expect(offer.deliveryId, 'delivery-001');
+  });
+
+  test('rondas: respuesta sin roundNumber se mantiene sin número', () {
+    final offer = DeliveryOfferDto.fromJson(_offerJson()).toDomain();
+    expect(offer.roundNumber, isNull);
+    expect(offer.deliveryId, isNull);
+
+    for (final invalid in [null, 0, -1, 1.5, '2']) {
+      final parsed = DeliveryOfferDto.fromJson({
+        ..._offerJson(),
+        'roundNumber': invalid,
+      }).toDomain();
+      expect(parsed.roundNumber, isNull, reason: '$invalid');
+    }
+  });
 }
 
 Map<String, dynamic> _offerJson() => {

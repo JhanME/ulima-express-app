@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/presentation/view_state.dart';
 import 'purchase_view_model.dart';
 import 'purchase_content.dart';
+import 'payment_page.dart';
 
 class BuyerHomePage extends StatefulWidget {
   const BuyerHomePage({
@@ -15,8 +16,8 @@ class BuyerHomePage extends StatefulWidget {
     required this.notice,
     required this.onModeChanged,
     required this.onLogout,
-    this.purchase,
     this.onProfile,
+    this.purchase,
     super.key,
   });
 
@@ -25,8 +26,8 @@ class BuyerHomePage extends StatefulWidget {
   final String? notice;
   final ValueChanged<AppMode> onModeChanged;
   final Future<void> Function() onLogout;
-  final PurchaseViewModel? purchase;
   final VoidCallback? onProfile;
+  final PurchaseViewModel? purchase;
 
   @override
   State<BuyerHomePage> createState() => _BuyerHomePageState();
@@ -63,7 +64,9 @@ class _BuyerHomePageState extends State<BuyerHomePage> {
     if (vm == null) return _buildPage(context, null);
     return ListenableBuilder(
       listenable: vm,
-      builder: (context, _) => _buildPage(context, vm),
+      builder: (context, _) => vm.paymentStep == null
+          ? _buildPage(context, vm)
+          : PaymentPage(viewModel: vm),
     );
   }
 

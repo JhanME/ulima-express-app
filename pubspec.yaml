@@ -63,6 +63,8 @@ flutter:
   assets:
     - assets/images/ulima-logo.png
     - assets/images/icono_ulimaexpress
+    - assets/images/catalog/
+    - assets/images/payment/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

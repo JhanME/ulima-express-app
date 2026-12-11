@@ -12,6 +12,10 @@ import '../domain/purchase_repository.dart';
 
 enum BuyerScreen { cafeterias, catalog, product, cart, history, order }
 
+enum DemoPaymentMethod { yape, plin, card }
+
+enum PaymentStep { method, processing, confirmed }
+
 class PurchaseViewModel extends ChangeNotifier {
   PurchaseViewModel(
     this._repository,
@@ -37,11 +41,16 @@ class PurchaseViewModel extends ChangeNotifier {
   List<Order> history = [];
   Order? order;
   DeliveryTracking? tracking;
+
+  /// The last tracking read hit a failover; the last tracking stays visible.
+  bool trackingReconnecting = false;
   Fulfillment mode = Fulfillment.delivery;
   String? pointId;
   final Map<(Fulfillment, String?), String> _checkoutKeys = {};
   final Map<String, String> _linkedDeliveries = {};
   Timer? _poll;
+  PaymentStep? paymentStep;
+  DemoPaymentMethod paymentMethod = DemoPaymentMethod.yape;
 
   String? get buyerOtp =>
       order?.buyerId == buyerId ? order?.deliveryCode : null;
@@ -135,7 +144,54 @@ class PurchaseViewModel extends ChangeNotifier {
     screen = BuyerScreen.order;
   });
 
-  Future<void> pay({bool decline = false}) => _run(() async {
+  void openPayment() {
+    if (!kDebugMode || busy || order?.status != 'PENDIENTE_PAGO') return;
+    error = null;
+    paymentMethod = DemoPaymentMethod.yape;
+    paymentStep = PaymentStep.method;
+    notifyListeners();
+  }
+
+  void selectPaymentMethod(DemoPaymentMethod method) {
+    if (busy || paymentStep != PaymentStep.method) return;
+    paymentMethod = method;
+    notifyListeners();
+  }
+
+  void closePayment() {
+    if (paymentStep == PaymentStep.processing) return;
+    paymentStep = null;
+    notifyListeners();
+  }
+
+  Future<void> submitPayment({bool decline = false}) => _run(() async {
+    if (!kDebugMode ||
+        paymentStep != PaymentStep.method ||
+        order?.status != 'PENDIENTE_PAGO') {
+      return;
+    }
+    paymentStep = PaymentStep.processing;
+    try {
+      await Future.wait<void>([
+        _pay(decline: decline),
+        Future<void>.delayed(const Duration(milliseconds: 850)),
+      ]);
+    } finally {
+      paymentStep = switch (order?.status) {
+        'PAGADO' ||
+        'EN_PREPARACION' ||
+        'LISTO_PARA_RECOJO' ||
+        'LISTO_PARA_REPARTO' ||
+        'COMPLETADO' => PaymentStep.confirmed,
+        _ => PaymentStep.method,
+      };
+    }
+  });
+
+  Future<void> pay({bool decline = false}) =>
+      _run(() => _pay(decline: decline));
+
+  Future<void> _pay({required bool decline}) async {
     final current = order;
     if (!kDebugMode || current == null || current.status != 'PENDIENTE_PAGO') {
       return;
@@ -145,7 +201,7 @@ class PurchaseViewModel extends ChangeNotifier {
       decline ? 'tok_declined' : 'tok_visa',
     );
     await _refreshOrder(current.id);
-  });
+  }
 
   Future<void> showHistory() => _run(() async {
     history = await _repository.history();
@@ -189,14 +245,21 @@ class PurchaseViewModel extends ChangeNotifier {
   Future<void> _loadTracking(Order detail) async {
     final id = detail.deliveryId ?? _linkedDeliveries[detail.id];
     if (id != null && id.isNotEmpty) {
-      tracking = await _deliveries.getTracking(id);
+      try {
+        tracking = await _deliveries.getTracking(id);
+        trackingReconnecting = false;
+      } on ApiException catch (failure) {
+        if (!failure.isTransient) rethrow;
+        // Keep the last tracking while the delivery service fails over.
+        trackingReconnecting = true;
+      }
     }
   }
 
   void startPolling() {
     if (_disposed || _poll != null) return;
     _poll = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (screen == BuyerScreen.order) {
+      if (screen == BuyerScreen.order && paymentStep == null) {
         unawaited(refreshOrder(background: true));
       }
     });
@@ -214,19 +277,25 @@ class PurchaseViewModel extends ChangeNotifier {
     if (_disposed || busy) return;
     busy = true;
     if (!background) error = null;
-    final operation = _actionSafely(action);
+    final operation = _actionSafely(action, background: background);
     if (!background) notifyListeners();
     await operation;
     busy = false;
     if (!_disposed) notifyListeners();
   }
 
-  Future<void> _actionSafely(Future<void> Function() action) async {
+  Future<void> _actionSafely(
+    Future<void> Function() action, {
+    required bool background,
+  }) async {
     try {
       await action();
     } on ApiException catch (failure) {
       if (_disposed) return;
-      if (failure.statusCode == 401) {
+      if (background && failure.isTransient) {
+        // A periodic refresh during a failover: keep what is on screen.
+        trackingReconnecting = true;
+      } else if (failure.statusCode == 401) {
         await onUnauthorized();
       } else {
         error = switch (failure.code) {

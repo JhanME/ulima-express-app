@@ -332,12 +332,14 @@ class _Feedback extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isError ? AppColors.errorSoft : AppColors.successSoft,
+        color: isError ? AppColors.errorSoft : AppColors.orangeSoft,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         message,
-        style: TextStyle(color: isError ? AppColors.error : AppColors.success),
+        style: TextStyle(
+          color: isError ? AppColors.error : AppColors.orangeDark,
+        ),
       ),
     ),
   );

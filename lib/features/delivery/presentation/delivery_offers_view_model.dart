@@ -26,21 +26,74 @@ class DeliveryOffersViewModel extends ChangeNotifier {
   final DateTime Function() _now;
   final Set<String> _retired = {};
   Timer? _poll;
+  Timer? _slowLoad;
   bool _loading = false;
+
+  /// The offers service is failing over. The last offers stay on screen and
+  /// the next poll retries.
+  bool reconnecting = false;
   bool _reloadAfterConflict = false;
+
+  /// How long an expired offer stays on screen as «Oferta vencida» before it
+  /// is removed, so the courier sees why it disappears.
+  static const expiredGrace = Duration(seconds: 5);
+
+  /// Offers the backend reported as expired (409 OFFER_EXPIRED) and when, in
+  /// case the phone clock still counts them as valid.
+  final Map<String, DateTime> _expiredByServer = {};
+  Timer? _tick;
 
   ViewState state = ViewState.initial;
   List<DeliveryOffer> _offers = const [];
+
+  /// Offers on screen: pending ones and those that expired less than
+  /// [expiredGrace] ago, in the order the backend sent them.
   List<DeliveryOffer> get offers {
     final now = _now();
     return _offers
         .where(
           (offer) =>
-              offer.status == OfferStatus.pending &&
-              offer.expiresAt.isAfter(now) &&
-              !_retired.contains(offer.id),
+              (offer.status == OfferStatus.pending ||
+                  offer.status == OfferStatus.expired) &&
+              !_retired.contains(offer.id) &&
+              now.isBefore(_expiry(offer).add(expiredGrace)),
         )
         .toList();
+  }
+
+  DeliveryOffer? offerById(String offerId) {
+    for (final offer in offers) {
+      if (offer.id == offerId) return offer;
+    }
+    return null;
+  }
+
+  /// Time left to accept, from the backend's expiresAt. It never restarts on
+  /// a refresh because it is always derived from that timestamp.
+  Duration remaining(DeliveryOffer offer) {
+    final left = _expiry(offer).difference(_now());
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  /// Once an offerId is seen expired it stays expired: a later response
+  /// (for example the next round of the same order) can never unlock it.
+  bool isExpired(DeliveryOffer offer) {
+    if (_seenExpired.contains(offer.id)) return true;
+    final expired =
+        offer.status == OfferStatus.expired ||
+        remaining(offer) == Duration.zero;
+    if (expired) _seenExpired.add(offer.id);
+    return expired;
+  }
+
+  bool isExpiredId(String offerId) => _seenExpired.contains(offerId);
+  final Set<String> _seenExpired = {};
+
+  DateTime _expiry(DeliveryOffer offer) {
+    final server = _expiredByServer[offer.id];
+    return server != null && server.isBefore(offer.expiresAt)
+        ? server
+        : offer.expiresAt;
   }
 
   Delivery? activeDelivery;
@@ -55,11 +108,18 @@ class DeliveryOffersViewModel extends ChangeNotifier {
     _poll = Timer.periodic(const Duration(seconds: 10), (_) {
       unawaited(load(background: true));
     });
+    // Repaints the countdowns once per second while there are offers.
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_offers.isNotEmpty) notifyListeners();
+    });
   }
 
   void stopPolling() {
     _poll?.cancel();
     _poll = null;
+    _tick?.cancel();
+    _tick = null;
+    _retry?.cancel();
   }
 
   Future<void> load({bool background = false}) async {
@@ -68,17 +128,35 @@ class DeliveryOffersViewModel extends ChangeNotifier {
     if (!background || state == ViewState.initial) state = ViewState.loading;
     errorMessage = null;
     notifyListeners();
+    // GETs are retried by ApiClient for a few seconds during a failover; a
+    // slow answer is shown as a reconnection meanwhile.
+    _slowLoad = Timer(_slowAfter, () {
+      if (_loading && !reconnecting) {
+        reconnecting = true;
+        notifyListeners();
+      }
+    });
     try {
-      _offers = await _repository.getOffers();
+      _offers = _keepRecentlyExpired(await _repository.getOffers());
+      reconnecting = false;
       state = offers.isEmpty ? ViewState.empty : ViewState.success;
     } on ApiException catch (error) {
       if (await _handleSessionError(error)) return;
-      state = ViewState.error;
-      errorMessage = _errorMessage(error, action: 'cargar las ofertas');
+      if (error.isTransient) {
+        // Keep the list (or the spinner on the first load) and retry soon.
+        reconnecting = true;
+        _scheduleRetry();
+      } else {
+        reconnecting = false;
+        state = ViewState.error;
+        errorMessage = _errorMessage(error, action: 'cargar las ofertas');
+      }
     } on Object {
+      reconnecting = false;
       state = ViewState.error;
       errorMessage = 'No pudimos cargar las ofertas. Intenta nuevamente.';
     } finally {
+      _slowLoad?.cancel();
       _loading = false;
       notifyListeners();
       if (_reloadAfterConflict) {
@@ -88,8 +166,42 @@ class DeliveryOffersViewModel extends ChangeNotifier {
     }
   }
 
+  /// The backend stops listing an offer once it expires. Keep it for the
+  /// grace period so it turns into «Oferta vencida» instead of vanishing.
+  List<DeliveryOffer> _keepRecentlyExpired(List<DeliveryOffer> fresh) {
+    final ids = {for (final offer in fresh) offer.id};
+    final now = _now();
+    final kept = _offers.where(
+      (offer) =>
+          !ids.contains(offer.id) &&
+          isExpired(offer) &&
+          now.isBefore(_expiry(offer).add(expiredGrace)),
+    );
+    return [...fresh, ...kept];
+  }
+
+  static const _slowAfter = Duration(milliseconds: 1500);
+  static const _reconnectRetry = Duration(seconds: 3);
+  Timer? _retry;
+
+  void _scheduleRetry() {
+    // Only while the screen polls: a hidden app does not retry.
+    if (_disposed || _poll == null || _retry?.isActive == true) return;
+    _retry = Timer(_reconnectRetry, () {
+      if (reconnecting) unawaited(load(background: true));
+    });
+  }
+
   Future<Delivery?> accept(String offerId) async {
     if (isProcessing(offerId)) return null;
+    final offer = offerById(offerId);
+    if (offer == null || isExpired(offer)) {
+      // Never send the request for an offer the courier sees as expired.
+      errorMessage = null;
+      message = 'Oferta vencida. Ya no se puede aceptar.';
+      notifyListeners();
+      return null;
+    }
     _processingOfferIds.add(offerId);
     errorMessage = null;
     message = null;
@@ -107,6 +219,14 @@ class DeliveryOffersViewModel extends ChangeNotifier {
       message = 'Asignación confirmada. La entrega ya está a tu cargo.';
       return delivery;
     } on ApiException catch (error) {
+      if (error.statusCode == 409 && error.code == 'OFFER_EXPIRED') {
+        // Expired while the request was in flight: stay on this screen and
+        // show the card as expired for the grace period.
+        _expiredByServer[offerId] = _now();
+        _idempotencyKeys.remove(offerId);
+        message = 'Oferta vencida. Ya no se puede aceptar.';
+        return null;
+      }
       if (error.statusCode == 409 && error.code == 'OFFER_ALREADY_ASSIGNED') {
         _retired.add(offerId);
         _idempotencyKeys.remove(offerId);
@@ -121,7 +241,12 @@ class DeliveryOffersViewModel extends ChangeNotifier {
         return null;
       }
       if (await _handleSessionError(error)) return null;
-      errorMessage = _errorMessage(error, action: 'aceptar la oferta');
+      // On a transient failure the Idempotency-Key is kept: a new attempt
+      // cannot assign the offer twice.
+      errorMessage = error.isTransient
+          ? 'El servicio se está reconectando. Vuelve a aceptar la oferta en '
+                'unos segundos.'
+          : _errorMessage(error, action: 'aceptar la oferta');
       return null;
     } on Object {
       errorMessage = 'No pudimos aceptar la oferta. Intenta nuevamente.';
@@ -150,7 +275,10 @@ class DeliveryOffersViewModel extends ChangeNotifier {
         state = offers.isEmpty ? ViewState.empty : ViewState.success;
         message = 'La oferta ya no estaba disponible.';
       } else if (!await _handleSessionError(error)) {
-        errorMessage = _errorMessage(error, action: 'rechazar la oferta');
+        errorMessage = error.isTransient
+            ? 'El servicio se está reconectando. Intenta rechazarla en unos '
+                  'segundos.'
+            : _errorMessage(error, action: 'rechazar la oferta');
       }
     } on Object {
       errorMessage = 'No pudimos rechazar la oferta. Intenta nuevamente.';
@@ -205,6 +333,9 @@ class DeliveryOffersViewModel extends ChangeNotifier {
   @override
   void dispose() {
     stopPolling();
+    _tick?.cancel();
+    _slowLoad?.cancel();
+    _retry?.cancel();
     _disposed = true;
     super.dispose();
   }

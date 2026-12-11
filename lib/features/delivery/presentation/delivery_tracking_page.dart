@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/presentation/short_id.dart';
 import '../../../core/presentation/view_state.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/domain/models/auth_session.dart';
@@ -8,6 +12,7 @@ import '../../auth/presentation/app_mode_bar.dart';
 import '../../auth/presentation/app_session_controller.dart';
 import '../domain/models/delivery_models.dart';
 import 'delivery_tracking_view_model.dart';
+import 'service_instance_badge.dart';
 
 class DeliveryTrackingPage extends StatelessWidget {
   const DeliveryTrackingPage({
@@ -17,6 +22,7 @@ class DeliveryTrackingPage extends StatelessWidget {
     required this.onBack,
     required this.onModeChanged,
     required this.onFinished,
+    this.showServiceConnection = true,
     super.key,
   });
 
@@ -26,6 +32,10 @@ class DeliveryTrackingPage extends StatelessWidget {
   final VoidCallback? onProfile;
   final ValueChanged<AppMode> onModeChanged;
   final VoidCallback onFinished;
+
+  /// Periodic check of the instance that serves the tracking. Always on in
+  /// the app; tests that count requests can turn it off.
+  final bool showServiceConnection;
 
   @override
   Widget build(BuildContext context) {
@@ -65,15 +75,24 @@ class DeliveryTrackingPage extends StatelessWidget {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      'Entrega ${delivery.orderId}',
+                      'Pedido ${shortId(delivery.orderId)}',
                       style: Theme.of(context).textTheme.titleLarge,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   _StatusBadge(delivery.status),
                 ],
               ),
-              const SizedBox(height: 16),
-              SelectableText('ID de entrega: ${delivery.id}'),
+              const SizedBox(height: 4),
+              _DeliveryReference(deliveryId: delivery.id),
+              if (showServiceConnection) ...[
+                const SizedBox(height: 8),
+                _ServiceConnection(
+                  key: ValueKey(delivery.id),
+                  checkInstance: () => vm.checkServiceInstance(delivery.id),
+                ),
+              ],
               const SizedBox(height: 8),
               _RouteCard(delivery: delivery),
               if (vm.successMessage case final message?) ...[
@@ -84,6 +103,21 @@ class DeliveryTrackingPage extends StatelessWidget {
                 const SizedBox(height: 12),
                 _Feedback(message: error, isError: true),
               ],
+              if (vm.isReconnecting) ...[
+                const SizedBox(height: 12),
+                const Text('Reconectando…'),
+              ] else if (vm.needsStatusCheck) ...[
+                const SizedBox(height: 12),
+                const _Feedback(
+                  message: 'No pudimos confirmar el estado de la entrega.',
+                  isError: true,
+                ),
+                OutlinedButton.icon(
+                  onPressed: vm.isProcessing ? null : vm.retryStatusCheck,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Volver a consultar'),
+                ),
+              ],
               const SizedBox(height: 18),
               _DeliveryActions(
                 viewModel: vm,
@@ -93,11 +127,13 @@ class DeliveryTrackingPage extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               Text(
-                'Seguimiento',
+                'Historial de cambios',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
-              if (vm.state == ViewState.loading)
+              // A reload keeps the last history on screen; the spinner only
+              // appears while there is nothing to show yet.
+              if (vm.tracking == null && vm.state == ViewState.loading)
                 const Center(child: CircularProgressIndicator())
               else if (vm.tracking == null)
                 OutlinedButton.icon(
@@ -259,6 +295,67 @@ class DeliveryTrackingPage extends StatelessWidget {
   }
 }
 
+class _ServiceConnection extends StatefulWidget {
+  const _ServiceConnection({super.key, required this.checkInstance});
+
+  final Future<String?> Function() checkInstance;
+
+  @override
+  State<_ServiceConnection> createState() => _ServiceConnectionState();
+}
+
+class _ServiceConnectionState extends State<_ServiceConnection> {
+  static const _interval = Duration(seconds: 2);
+  // A failover adds about one second to the first read: only a slower
+  // answer is shown as a reconnection.
+  static const _slowAfter = Duration(milliseconds: 1500);
+
+  Timer? _nextCheck;
+  Timer? _slowResponse;
+  String? _instance;
+  bool _connecting = true;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_check());
+  }
+
+  Future<void> _check() async {
+    _slowResponse = Timer(_slowAfter, () {
+      if (mounted && !_connecting) setState(() => _connecting = true);
+    });
+    try {
+      final instance = await widget.checkInstance();
+      if (!mounted) return;
+      if (_connecting || instance != _instance) {
+        setState(() {
+          _instance = instance;
+          _connecting = false;
+        });
+      }
+    } on Object {
+      if (mounted && !_connecting) setState(() => _connecting = true);
+    } finally {
+      _slowResponse?.cancel();
+      if (mounted) {
+        _nextCheck = Timer(_interval, () => unawaited(_check()));
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _nextCheck?.cancel();
+    _slowResponse?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ServiceInstanceBadge(instance: _instance, reconnecting: _connecting);
+}
+
 class _DeliveryActions extends StatelessWidget {
   const _DeliveryActions({
     required this.viewModel,
@@ -280,14 +377,14 @@ class _DeliveryActions extends StatelessWidget {
       actions.add(
         FilledButton.icon(
           key: const Key('pickupButton'),
-          onPressed: viewModel.isProcessing ? null : viewModel.markPickedUp,
+          onPressed: viewModel.canAct ? viewModel.markPickedUp : null,
           icon: const Icon(Icons.inventory_2_outlined),
           label: const Text('Confirmar recojo'),
         ),
       );
       actions.add(
         TextButton(
-          onPressed: viewModel.isProcessing ? null : onAbandon,
+          onPressed: viewModel.canAct ? onAbandon : null,
           child: const Text('Abandonar entrega'),
         ),
       );
@@ -295,14 +392,14 @@ class _DeliveryActions extends StatelessWidget {
       actions.add(
         FilledButton.icon(
           key: const Key('startTripButton'),
-          onPressed: viewModel.isProcessing ? null : viewModel.startTrip,
+          onPressed: viewModel.canStartTrip ? viewModel.startTrip : null,
           icon: const Icon(Icons.route_outlined),
           label: const Text('Iniciar traslado'),
         ),
       );
       actions.add(
         TextButton(
-          onPressed: viewModel.isProcessing ? null : onIncident,
+          onPressed: !viewModel.canAct ? null : onIncident,
           child: const Text('Reportar incidencia'),
         ),
       );
@@ -310,14 +407,14 @@ class _DeliveryActions extends StatelessWidget {
       actions.add(
         FilledButton.icon(
           key: const Key('confirmOtpButton'),
-          onPressed: viewModel.isProcessing ? null : onConfirm,
+          onPressed: viewModel.canAct ? onConfirm : null,
           icon: const Icon(Icons.password_outlined),
           label: const Text('Confirmar con OTP'),
         ),
       );
       actions.add(
         TextButton(
-          onPressed: viewModel.isProcessing ? null : onIncident,
+          onPressed: viewModel.canAct ? onIncident : null,
           child: const Text('Reportar incidencia'),
         ),
       );
@@ -351,7 +448,7 @@ class _RouteCard extends StatelessWidget {
         const Divider(),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.location_on, color: AppColors.success),
+          leading: const Icon(Icons.location_on, color: AppColors.graphite),
           title: Text(delivery.dropoff.label),
           subtitle: Text(delivery.dropoff.building),
         ),
@@ -374,7 +471,7 @@ class _StatusBadge extends StatelessWidget {
     child: Text(
       _statusLabel(status),
       style: const TextStyle(
-        color: AppColors.orange,
+        color: AppColors.orangeDark,
         fontWeight: FontWeight.w700,
         fontSize: 11,
       ),
@@ -391,13 +488,46 @@ class _Feedback extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: isError ? AppColors.errorSoft : AppColors.successSoft,
+      color: isError ? AppColors.errorSoft : AppColors.orangeSoft,
       borderRadius: BorderRadius.circular(12),
     ),
     child: Text(
       message,
-      style: TextStyle(color: isError ? AppColors.error : AppColors.success),
+      style: TextStyle(color: isError ? AppColors.error : AppColors.orangeDark),
     ),
+  );
+}
+
+/// Short code of the delivery with a button that copies the full ID, which
+/// the buyer needs to link the tracking.
+class _DeliveryReference extends StatelessWidget {
+  const _DeliveryReference({required this.deliveryId});
+  final String deliveryId;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const SizedBox(width: 52),
+      Text(
+        'Entrega ${shortId(deliveryId)}',
+        style: const TextStyle(color: AppColors.muted),
+      ),
+      IconButton(
+        key: const Key('copyDeliveryId'),
+        visualDensity: VisualDensity.compact,
+        iconSize: 18,
+        color: AppColors.muted,
+        tooltip: 'Copiar ID de entrega',
+        icon: const Icon(Icons.copy_rounded),
+        onPressed: () async {
+          await Clipboard.setData(ClipboardData(text: deliveryId));
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('ID de entrega copiado')),
+          );
+        },
+      ),
+    ],
   );
 }
 
@@ -407,11 +537,34 @@ class _TrackingEventTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
+    key: ValueKey('trackingEvent-${event.status.name}'),
     contentPadding: EdgeInsets.zero,
-    leading: const Icon(Icons.check_circle_outline, color: AppColors.success),
+    leading: const Icon(Icons.check_circle_outline, color: AppColors.orange),
     title: Text(event.label),
-    subtitle: Text(event.occurredAt.toLocal().toString()),
+    subtitle: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          event.actorLabel ?? 'Actor no disponible',
+          style: TextStyle(
+            color: event.actorLabel == null ? AppColors.muted : null,
+            fontStyle: event.actorLabel == null ? FontStyle.italic : null,
+          ),
+        ),
+        Text(formatEventTime(event.occurredAt)),
+      ],
+    ),
   );
+}
+
+/// Date and time of a change in the phone's time zone, e.g.
+/// `10/12/2026 16:05:00`. The server sends occurredAt in UTC.
+@visibleForTesting
+String formatEventTime(DateTime occurredAt) {
+  final local = occurredAt.toLocal();
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${two(local.day)}/${two(local.month)}/${local.year} '
+      '${two(local.hour)}:${two(local.minute)}:${two(local.second)}';
 }
 
 String _statusLabel(DeliveryStatus status) => switch (status) {

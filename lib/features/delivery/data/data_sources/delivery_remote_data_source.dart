@@ -39,10 +39,22 @@ class DeliveryRemoteDataSource {
         await _apiClient.patch('/api/v1/deliveries/$deliveryId/start'),
       );
 
-  Future<TrackingResponseDto> getTracking(String deliveryId) async =>
-      TrackingResponseDto.fromJson(
-        await _apiClient.get('/api/v1/deliveries/$deliveryId/tracking'),
-      );
+  Future<TrackingResponseDto> getTracking(String deliveryId) async {
+    String? serviceInstance;
+    final body = await _apiClient.get(
+      '/api/v1/deliveries/$deliveryId/tracking',
+      onResponseHeaders: (headers) {
+        for (final header in headers.entries) {
+          if (header.key.toLowerCase() == 'x-delivery-instance') {
+            final value = header.value.trim().toLowerCase();
+            serviceInstance = value.isEmpty ? null : value;
+            break;
+          }
+        }
+      },
+    );
+    return TrackingResponseDto.fromJson(body, serviceInstance: serviceInstance);
+  }
 
   Future<DeliveryDto> confirmDelivery(String deliveryId, String otp) async =>
       DeliveryDto.fromJson(

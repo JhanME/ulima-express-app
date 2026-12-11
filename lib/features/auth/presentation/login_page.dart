@@ -187,7 +187,9 @@ class _LoginPageState extends State<LoginPage> {
                           if (widget.notice case final notice?)
                             Text(
                               notice,
-                              style: const TextStyle(color: AppColors.success),
+                              style: const TextStyle(
+                                color: AppColors.orangeDark,
+                              ),
                             ),
                           if (vm.unverifiedEmail case final address?)
                             TextButton(

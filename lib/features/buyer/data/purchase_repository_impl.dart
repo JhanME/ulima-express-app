@@ -83,6 +83,7 @@ Product _product(Json json) => (
   name: json['name'] as String,
   categoryId: json['categoryId'] as String,
   description: json['description'] as String,
+  imageUrl: json['imageUrl'] as String?,
   price: _cents(json['price']),
   sellable: json['sellable'] as bool? ?? json['availability'] == 'DISPONIBLE',
 );
@@ -93,6 +94,7 @@ Cart _cart(Json json) => (
       .map(
         (item) => (
           id: item['id'] as String,
+          productId: item['productId'] as String,
           name: item['name'] as String,
           quantity: item['quantity'] as int,
           total: _cents(item['lineTotal']),

@@ -5,6 +5,7 @@ typedef Product = ({
   String name,
   String categoryId,
   String description,
+  String? imageUrl,
   int price,
   bool sellable,
 });
@@ -15,6 +16,7 @@ typedef Catalog = ({
 });
 typedef CartItem = ({
   String id,
+  String productId,
   String name,
   int quantity,
   int total,

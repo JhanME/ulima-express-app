@@ -178,7 +178,7 @@ class _AccountAvatar extends StatelessWidget {
     return CircleAvatar(
       radius: radius,
       backgroundColor: AppColors.orangeSoft,
-      foregroundColor: const Color(0xFF8A3508),
+      foregroundColor: AppColors.orangeDark,
       foregroundImage: hasPhoto ? NetworkImage(url.toString()) : null,
       onForegroundImageError: hasPhoto ? (_, _) {} : null,
       child: Text(
@@ -208,7 +208,7 @@ class _ModeOption extends StatelessWidget {
     contentPadding: const EdgeInsets.symmetric(horizontal: 8),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     selected: active,
-    selectedColor: const Color(0xFF8A3508),
+    selectedColor: AppColors.orangeDark,
     selectedTileColor: AppColors.orangeSoft,
     leading: Icon(icon),
     title: Text(label),

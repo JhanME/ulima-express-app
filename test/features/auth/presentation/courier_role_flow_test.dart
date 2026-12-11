@@ -186,10 +186,10 @@ void main() {
       await tester.scrollUntilVisible(activeDelivery, 180);
       await tester.tap(activeDelivery);
       await tester.pumpAndSettle();
-      expect(find.text('ID de entrega: fixture-delivery'), findsOneWidget);
+      expect(find.byKey(const Key('copyDeliveryId')), findsOneWidget);
       await _selectMode(tester, 'Modo Comprador');
       await _selectMode(tester, 'Modo Repartidor');
-      expect(find.text('ID de entrega: fixture-delivery'), findsOneWidget);
+      expect(find.byKey(const Key('copyDeliveryId')), findsOneWidget);
       await tester.tap(find.byTooltip('Volver a repartos'));
       await tester.pumpAndSettle();
       expect(find.text('OCUPADO'), findsOneWidget);

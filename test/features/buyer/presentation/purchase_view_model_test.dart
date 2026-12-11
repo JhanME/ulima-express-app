@@ -10,6 +10,7 @@ import 'package:ulimaespress/core/storage/token_store.dart';
 import 'package:ulimaespress/features/buyer/data/purchase_remote_data_source.dart';
 import 'package:ulimaespress/features/buyer/data/purchase_repository_impl.dart';
 import 'package:ulimaespress/features/buyer/presentation/purchase_content.dart';
+import 'package:ulimaespress/features/buyer/presentation/payment_page.dart';
 import 'package:ulimaespress/features/buyer/presentation/purchase_view_model.dart';
 import 'package:ulimaespress/features/delivery/domain/repositories/delivery_repository.dart';
 
@@ -114,6 +115,63 @@ void main() {
       expect(vm.buyerOtp, isNull);
     },
   );
+
+  testWidgets('elige Yape, procesa el pago y permite reintentar tras rechazo', (
+    tester,
+  ) async {
+    var status = 'PENDIENTE_PAGO';
+    final tokens = <String>[];
+    final vm = _vm((request) {
+      if (request.url.path.endsWith('/payments')) {
+        final token = jsonDecode(request.body)['paymentToken'] as String;
+        tokens.add(token);
+        if (token == 'tok_declined') {
+          return _json({'code': 'PAYMENT_DECLINED'}, 402);
+        }
+        status = 'PAGADO';
+      }
+      return _json(_order(status));
+    });
+    await tester.runAsync(() => vm.showOrder('ord'));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ListenableBuilder(
+          listenable: vm,
+          builder: (_, _) => vm.paymentStep == null
+              ? Scaffold(body: PurchaseContent(viewModel: vm))
+              : PaymentPage(viewModel: vm),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Continuar al pago'));
+    await tester.pump();
+    expect(find.text('Método de pago'), findsOneWidget);
+    expect(find.text('Tarjeta'), findsOneWidget);
+    await tester.tap(find.text('Plin'));
+    expect(vm.paymentMethod, DemoPaymentMethod.plin);
+    await tester.tap(find.text('Yape'));
+    expect(vm.paymentMethod, DemoPaymentMethod.yape);
+
+    await tester.tap(find.text('Simular pago rechazado'));
+    await tester.pump();
+    expect(find.text('Estamos procesando tu pago'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pago rechazado.'), findsOneWidget);
+
+    await tester.tap(find.text('Confirmar e iniciar pago'));
+    await tester.pump();
+    expect(find.text('Estamos procesando tu pago'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('Pago confirmado'), findsOneWidget);
+    expect(tokens, ['tok_declined', 'tok_visa']);
+
+    await tester.tap(find.text('Ver mi pedido'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pagado'), findsOneWidget);
+  });
 
   testWidgets('pago rechazado y aprobado, estados de cocina y OTP real', (
     tester,
